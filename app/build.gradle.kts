@@ -90,8 +90,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-storage-ktx:21.0.1")
-    implementation("com.google.firebase:firebase-functions:21.1.0")
-    implementation("com.google.android.gms:play-services-auth:21.5.1")
 
     // CredentialManager (Google Sign-In moderno)
     implementation("androidx.credentials:credentials:1.3.0")
@@ -104,9 +102,6 @@ dependencies {
     // Google Maps
     implementation("com.google.maps.android:maps-compose:4.3.3")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
-
-    // PayPal
-    implementation("com.paypal.android:paypal-web-payments:1.6.0")
 
     // ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")

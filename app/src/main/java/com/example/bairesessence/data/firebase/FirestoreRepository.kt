@@ -1,5 +1,6 @@
 package com.example.bairesessence.data.firebase
 
+import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
@@ -336,20 +337,23 @@ object FirestoreRepository {
     suspend fun fetchServiciosDeReserva(reservaId: String): List<Servicio> {
         val doc = db.collection("reservas").document(reservaId).get().await()
         val svcs = doc.data?.get("servicios") as? List<*> ?: return emptyList()
-        return svcs.filterIsInstance<Map<*, *>>().mapNotNull { s ->
-            val id  = s["id"]  as? String ?: return@mapNotNull null
-            val lat = (s["lat"] as? Number)?.toDouble() ?: 0.0
-            val lng = (s["lng"] as? Number)?.toDouble() ?: 0.0
-            if (lat == 0.0 && lng == 0.0) return@mapNotNull null
-            Servicio(
-                id       = id,
-                title    = s["title"] as? String ?: "",
-                image    = s["image"] as? String ?: "",
-                precio   = (s["price"] as? Number)?.toDouble() ?: 0.0,
-                lat      = lat,
-                lng      = lng
-            )
-        }
+        return svcs.filterIsInstance<Map<*, *>>().mapNotNull { it.toServicioConUbicacion() }
+    }
+
+    // Item de "servicios" de una reserva -> Servicio para el mapa; null si no tiene ubicación
+    private fun Map<*, *>.toServicioConUbicacion(): Servicio? {
+        val id  = this["id"]  as? String ?: return null
+        val lat = (this["lat"] as? Number)?.toDouble() ?: 0.0
+        val lng = (this["lng"] as? Number)?.toDouble() ?: 0.0
+        if (lat == 0.0 && lng == 0.0) return null
+        return Servicio(
+            id     = id,
+            title  = this["title"] as? String ?: "",
+            image  = this["image"] as? String ?: "",
+            precio = (this["price"] as? Number)?.toDouble() ?: 0.0,
+            lat    = lat,
+            lng    = lng
+        )
     }
 
     suspend fun fetchServiciosDeItinerario(userId: String): List<Servicio> {
@@ -359,57 +363,33 @@ object FirestoreRepository {
             .filter { (it["estado"] as? String) !in listOf("cancelada") }
             .flatMap { r ->
                 val svcs = r["servicios"] as? List<*> ?: return@flatMap emptyList()
-                svcs.filterIsInstance<Map<*, *>>().mapNotNull { s ->
-                    val id  = s["id"]  as? String ?: return@mapNotNull null
-                    val lat = (s["lat"] as? Number)?.toDouble() ?: 0.0
-                    val lng = (s["lng"] as? Number)?.toDouble() ?: 0.0
-                    if (lat == 0.0 && lng == 0.0) return@mapNotNull null
-                    Servicio(
-                        id     = id,
-                        title  = s["title"] as? String ?: "",
-                        image  = s["image"] as? String ?: "",
-                        precio = (s["price"] as? Number)?.toDouble() ?: 0.0,
-                        lat    = lat,
-                        lng    = lng
-                    )
-                }
+                svcs.filterIsInstance<Map<*, *>>().mapNotNull { it.toServicioConUbicacion() }
             }
             .distinctBy { it.id }
     }
 
     // ── Paquetes ───────────────────────────────────────────
-    suspend fun fetchPaquetes(): List<com.example.bairesessence.data.model.Paquete> =
+    suspend fun fetchPaquetes(): List<Paquete> =
         db.collection("paquetes")
             .whereEqualTo("activo", true)
             .get().await()
-            .documents.mapNotNull { doc ->
-                val d = doc.data ?: return@mapNotNull null
-                com.example.bairesessence.data.model.Paquete(
-                    id         = doc.id,
-                    agencia    = d["agencia"]    as? String ?: "",
-                    nombre     = d["nombre"]     as? String ?: "",
-                    descripcion= d["descripcion"] as? String ?: "",
-                    servicios  = (d["servicios"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-                    precioTotal= (d["precioTotal"] as? Number)?.toDouble() ?: 0.0,
-                    descuento  = (d["descuento"]  as? Number)?.toDouble() ?: 0.0,
-                    imagen     = d["imagen"]     as? String ?: "",
-                    activo     = d["activo"]     as? Boolean ?: true
-                )
-            }
+            .documents.mapNotNull { it.toPaquete() }
 
-    suspend fun fetchPaqueteById(id: String): com.example.bairesessence.data.model.Paquete? {
-        val doc = db.collection("paquetes").document(id).get().await()
-        val d = doc.data ?: return null
-        return com.example.bairesessence.data.model.Paquete(
-            id         = doc.id,
-            agencia    = d["agencia"]    as? String ?: "",
-            nombre     = d["nombre"]     as? String ?: "",
-            descripcion= d["descripcion"] as? String ?: "",
-            servicios  = (d["servicios"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-            precioTotal= (d["precioTotal"] as? Number)?.toDouble() ?: 0.0,
-            descuento  = (d["descuento"]  as? Number)?.toDouble() ?: 0.0,
-            imagen     = d["imagen"]     as? String ?: "",
-            activo     = d["activo"]     as? Boolean ?: true
+    suspend fun fetchPaqueteById(id: String): Paquete? =
+        db.collection("paquetes").document(id).get().await().toPaquete()
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.toPaquete(): Paquete? {
+        val d = data ?: return null
+        return Paquete(
+            id          = id,
+            agencia     = d["agencia"]     as? String ?: "",
+            nombre      = d["nombre"]      as? String ?: "",
+            descripcion = d["descripcion"] as? String ?: "",
+            servicios   = (d["servicios"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+            precioTotal = (d["precioTotal"] as? Number)?.toDouble() ?: 0.0,
+            descuento   = (d["descuento"]  as? Number)?.toDouble() ?: 0.0,
+            imagen      = d["imagen"]      as? String ?: "",
+            activo      = d["activo"]      as? Boolean ?: true
         )
     }
 

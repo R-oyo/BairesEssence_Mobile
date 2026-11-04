@@ -101,7 +101,7 @@ git clone https://github.com/R-oyo/BairesEssence_Mobile
 
 ### URL del backend de pagos
 
-La app usa por defecto `https://baires-essence.web.app` (`PagoDetalleScreen.kt`). Para apuntar a otra URL sin recompilar, crear en Firestore el documento `config/app` con el campo `backendUrl`.
+La app llama a `https://baires-essence.web.app` (constante `BACKEND_URL` en `PagoDetalleScreen.kt`). Para usar otra URL hay que cambiar la constante y recompilar: no se lee de Firestore a propósito, porque una URL editable mandaría el token del usuario a cualquier servidor.
 
 ---
 

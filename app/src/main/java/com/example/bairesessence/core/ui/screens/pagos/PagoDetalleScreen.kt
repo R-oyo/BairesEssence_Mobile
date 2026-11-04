@@ -31,7 +31,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val BACKEND_URL_DEFAULT = "https://baires-essence.web.app"
+private const val BACKEND_URL = "https://baires-essence.web.app"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,14 +44,6 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
     var cargando by remember { mutableStateOf(true) }
     var procesando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-
-    var backendUrl by remember { mutableStateOf(BACKEND_URL_DEFAULT) }
-    LaunchedEffect(Unit) {
-        runCatching {
-            val doc = db.collection("config").document("app").get().await()
-            doc.getString("backendUrl")?.let { backendUrl = it }
-        }
-    }
 
     // Snapshot listener: detecta el cambio de estado cuando el webhook de MP actualiza Firestore
     DisposableEffect(reservaId) {
@@ -71,7 +63,8 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
         else      -> null
     }
 
-    fun iniciarPago() {
+    // Pide al backend la URL de pago (Mercado Pago o PayPal) y la abre en una Custom Tab.
+    fun iniciarPago(ruta: String, campoUrl: String) {
         scope.launch {
             procesando = true
             error = null
@@ -81,66 +74,30 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                 val idToken = user.getIdToken(false).await().token
                     ?: throw Exception("No se pudo obtener el token.")
 
-                val initPoint = withContext(Dispatchers.IO) {
-                    val url = URL("$backendUrl/createMercadoPagoPreference")
-                    val conn = url.openConnection() as HttpURLConnection
+                val urlPago = withContext(Dispatchers.IO) {
+                    val conn = URL("$BACKEND_URL/$ruta").openConnection() as HttpURLConnection
                     conn.requestMethod = "POST"
                     conn.setRequestProperty("Content-Type", "application/json")
                     conn.setRequestProperty("Authorization", "Bearer $idToken")
                     conn.doOutput = true
                     conn.outputStream.use { out ->
-                        out.write("""{"reservaId":"$reservaId"}""".toByteArray())
+                        out.write(JSONObject().put("reservaId", reservaId).toString().toByteArray())
                     }
                     val code = conn.responseCode
                     val body = (if (code == 200) conn.inputStream else conn.errorStream)
-                        .bufferedReader().readText()
-                    if (code != 200) throw Exception("Error $code: $body")
-                    JSONObject(body).getString("initPoint")
+                        ?.bufferedReader()?.readText().orEmpty()
+                    if (code != 200) {
+                        // El backend explica el motivo en "error" (reserva ajena, no confirmada, etc.)
+                        val motivo = runCatching { JSONObject(body).getString("error") }.getOrNull()
+                        throw Exception(motivo ?: "Error $code al conectar con el sistema de pagos.")
+                    }
+                    JSONObject(body).getString(campoUrl)
                 }
 
                 CustomTabsIntent.Builder()
                     .setShowTitle(true)
                     .build()
-                    .launchUrl(context, Uri.parse(initPoint))
-            } catch (e: Exception) {
-                error = e.message ?: "Error al conectar con el sistema de pagos."
-            } finally {
-                procesando = false
-            }
-        }
-    }
-
-    fun iniciarPagoPayPal() {
-        scope.launch {
-            procesando = true
-            error = null
-            try {
-                val user = FirebaseAuth.getInstance().currentUser
-                    ?: throw Exception("Sesión no activa.")
-                val idToken = user.getIdToken(false).await().token
-                    ?: throw Exception("No se pudo obtener el token.")
-
-                val approveUrl = withContext(Dispatchers.IO) {
-                    val url = URL("$backendUrl/createPaypalOrder")
-                    val conn = url.openConnection() as HttpURLConnection
-                    conn.requestMethod = "POST"
-                    conn.setRequestProperty("Content-Type", "application/json")
-                    conn.setRequestProperty("Authorization", "Bearer $idToken")
-                    conn.doOutput = true
-                    conn.outputStream.use { out ->
-                        out.write("""{"reservaId":"$reservaId"}""".toByteArray())
-                    }
-                    val code = conn.responseCode
-                    val body = (if (code == 200) conn.inputStream else conn.errorStream)
-                        .bufferedReader().readText()
-                    if (code != 200) throw Exception("Error $code: $body")
-                    JSONObject(body).getString("approveUrl")
-                }
-
-                CustomTabsIntent.Builder()
-                    .setShowTitle(true)
-                    .build()
-                    .launchUrl(context, Uri.parse(approveUrl))
+                    .launchUrl(context, Uri.parse(urlPago))
             } catch (e: Exception) {
                 error = e.message ?: "Error al conectar con el sistema de pagos."
             } finally {
@@ -319,7 +276,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                 // Botones de pago — solo visibles para reservas confirmadas
                 if (estado == "confirmada") {
                     Button(
-                        onClick = ::iniciarPago,
+                        onClick = { iniciarPago("createMercadoPagoPreference", "initPoint") },
                         enabled = !procesando,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(10.dp),
@@ -346,7 +303,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                     Spacer(Modifier.height(8.dp))
 
                     OutlinedButton(
-                        onClick = ::iniciarPagoPayPal,
+                        onClick = { iniciarPago("createPaypalOrder", "approveUrl") },
                         enabled = !procesando,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(10.dp),

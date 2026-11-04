@@ -15,10 +15,6 @@
 # Firestore necesita acceder a los campos via reflection en el mapeo de documentos
 -keep class com.example.bairesessence.data.model.** { *; }
 
-# ── PayPal SDK ───────────────────────────────────────────────────────────────
--keep class com.paypal.** { *; }
--dontwarn com.paypal.**
-
 # ── CredentialManager / Google Identity ──────────────────────────────────────
 -keep class androidx.credentials.** { *; }
 -keep class com.google.android.libraries.identity.googleid.** { *; }
