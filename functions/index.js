@@ -373,7 +373,7 @@ exports.onReservaCreada = onDocumentCreated(
           servicios: (reserva.servicios || []).map((s) => s.title).filter(Boolean).join(", "),
         },
       });
-      console.log(`✅ Email de confirmación enviado para la reserva ${event.params.reservaId}`);
+      console.log(`Email de confirmación enviado para la reserva ${event.params.reservaId}`);
     } catch (err) {
       console.error("Error enviando email de confirmación:", err.response?.data || err.message);
     }
