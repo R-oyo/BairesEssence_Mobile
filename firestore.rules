@@ -135,15 +135,21 @@ service cloud.firestore {
       // Campo unificado "autorId" (antes el móvil usaba "senderId"; los
       // mensajes viejos con ese campo siguen siendo legibles, solo no se
       // vuelven a escribir con ese nombre).
+      // Escribir pide lo mismo que leer: si no, cualquiera con el id de una
+      // reserva le mandaría mensajes al turista y al seller.
       match /mensajes/{msgId} {
-        allow read: if request.auth != null && (
-          get(/databases/$(database)/documents/reservas/$(reservaId)).data.userId == request.auth.uid ||
-          get(/databases/$(database)/documents/reservas/$(reservaId)).data.email == request.auth.token.email ||
-          isAdmin() || isSeller()
-        );
-        allow create: if request.auth != null
+        allow read: if participaDelChat();
+        allow create: if participaDelChat()
                       && request.resource.data.autorId == request.auth.uid;
         allow update, delete: if false;
+
+        function participaDelChat() {
+          return request.auth != null && (
+            get(/databases/$(database)/documents/reservas/$(reservaId)).data.userId == request.auth.uid ||
+            get(/databases/$(database)/documents/reservas/$(reservaId)).data.email == request.auth.token.email ||
+            isAdmin() || isSeller()
+          );
+        }
       }
     }
 
@@ -157,9 +163,18 @@ service cloud.firestore {
     // "experiencia" | "empresa" | "plataforma"). El móvil solo crea tipo
     // "experiencia"; "reviews" queda deprecada (ver migración en
     // scripts/backfillUserId.js).
+    //
+    // Crear: solo el turista de la reserva, a su nombre, con la reserva
+    // pagada o finalizada (lo mismo que piden las dos apps para mostrar el
+    // botón) y de 1 a 5 estrellas. Si no, cualquiera inventaría reseñas.
     match /resenas/{id} {
       allow read:   if true;
-      allow create: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.estrellas is int
+                    && request.resource.data.estrellas >= 1
+                    && request.resource.data.estrellas <= 5
+                    && reservaResenable(request.resource.data.reservaId);
       allow update: if isAdmin();
       allow delete: if false;
     }
@@ -174,6 +189,12 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function reservaResenable(reservaId) {
+      let reserva = get(/databases/$(database)/documents/reservas/$(reservaId)).data;
+      return reserva.userId == request.auth.uid
+        && reserva.estado in ['pagada', 'finalizada'];
     }
 
     function miUsuario() {
