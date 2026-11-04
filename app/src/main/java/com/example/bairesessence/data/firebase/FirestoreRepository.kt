@@ -28,6 +28,8 @@ object FirestoreRepository {
                 title       = d["title"]       as? String ?: "",
                 description = d["description"] as? String ?: "",
                 image       = d["image"]       as? String ?: "",
+                imagenes    = (d["imagenes"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                imagenesCreditos = (d["imagenesCreditos"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
                 precio      = price,
                 categoria   = d["categoria"]   as? String ?: "",
                 duracion    = d["duracion"]    as? String ?: "",

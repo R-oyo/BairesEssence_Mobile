@@ -4,13 +4,18 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
@@ -22,11 +27,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -85,17 +94,86 @@ fun DetalleScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            // Hero image
+            // Hero: galería deslizable
+            val galeria = s.galeria
+            val pagerState = rememberPagerState { galeria.size.coerceAtLeast(1) }
+            var verCredito by remember { mutableStateOf(false) }
             Box(modifier = Modifier.fillMaxWidth().height(300.dp)) {
-                AsyncImage(
-                    model = s.image.ifBlank { null },
-                    contentDescription = s.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+                if (galeria.isEmpty()) {
+                    Box(
+                        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Image,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                        AsyncImage(
+                            model = galeria[page],
+                            contentDescription = if (galeria.size > 1)
+                                "${s.title} (${page + 1} de ${galeria.size})" else s.title,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
                 Box(Modifier.fillMaxSize().background(
                     Brush.verticalGradient(listOf(Color.Black.copy(0.3f), Color.Transparent, Color.Black.copy(0.5f)))
                 ))
+                // Botón ⓘ con el crédito de la foto visible (lo exigen las licencias Creative Commons)
+                galeria.getOrNull(pagerState.currentPage)?.let { s.creditoDe(it) }?.let { credito ->
+                    // El globo va arriba del botón para no tapar los puntos indicadores
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        if (verCredito) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color.Black.copy(0.75f),
+                                modifier = Modifier.padding(end = 8.dp).widthIn(max = 260.dp)
+                            ) {
+                                Text(
+                                    text = credito,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        .semantics { liveRegion = LiveRegionMode.Polite }
+                                )
+                            }
+                        }
+                        IconButton(onClick = { verCredito = !verCredito }) {
+                            Surface(shape = CircleShape, color = Color.White.copy(0.9f)) {
+                                Icon(
+                                    Icons.Outlined.Info,
+                                    contentDescription = if (verCredito) "Ocultar crédito de la foto"
+                                        else "Ver crédito de la foto",
+                                    modifier = Modifier.padding(6.dp).size(20.dp),
+                                    tint = BETextPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+                if (galeria.size > 1) {
+                    Row(
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        repeat(galeria.size) { i ->
+                            Box(
+                                Modifier.size(if (i == pagerState.currentPage) 8.dp else 6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(if (i == pagerState.currentPage) 1f else 0.5f))
+                            )
+                        }
+                    }
+                }
                 // Back button
                 IconButton(onClick = { navController.popBackStack() }, modifier = Modifier.padding(8.dp)) {
                     Surface(shape = RoundedCornerShape(99.dp), color = Color.White.copy(0.9f)) {
