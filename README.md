@@ -156,7 +156,8 @@ El código está en `functions/`. Hay dos funciones:
 | `POST /createMercadoPagoPreference` | Crea la preferencia de MercadoPago y devuelve el `initPoint` (requiere token de Firebase) |
 | `POST /webhook/mercadopago` | Recibe la notificación de MercadoPago y actualiza el `estado` de la reserva |
 | `POST /createPaypalOrder` | Crea la orden de PayPal (requiere token de Firebase) |
-| `POST /paypalWebhook` | Recibe la notificación de PayPal y actualiza la reserva |
+| `GET /paypalReturn` | PayPal vuelve acá después de la aprobación; captura el pago y marca la reserva `pagada` |
+| `POST /paypalWebhook` | Respaldo: recibe la captura de PayPal (firma verificada) y marca la reserva `pagada` |
 
 Secrets (Firebase Secret Manager): `MP_ACCESS_TOKEN`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `EMAILJS_PRIVATE_KEY`.
 

@@ -5,6 +5,7 @@ const admin = require("firebase-admin");
 const express = require("express");
 const axios = require("axios");
 const { calcularCobro } = require("./cobro");
+const { marcarPagada: marcarPagadaEn } = require("./pagada");
 
 // En Cloud Functions las credenciales de Admin salen del service account
 // del entorno (Application Default Credentials); no hace falta cargar un JSON.
@@ -29,6 +30,8 @@ const MP_WEBHOOK_URL = defineString("MP_WEBHOOK_URL", {
 // ID del webhook que da el dashboard de PayPal al registrarlo. Vacío ->
 // /paypalWebhook rechaza todo, porque sin él no se puede verificar la firma.
 const PAYPAL_WEBHOOK_ID = defineString("PAYPAL_WEBHOOK_ID", { default: "" });
+// URL pública de la API (Hosting); PayPal vuelve a ${API_BASE_URL}/paypalReturn.
+const API_BASE_URL = defineString("API_BASE_URL", { default: "https://baires-essence.web.app" });
 
 // EmailJS: vacíos por defecto -> onReservaCreada no manda nada hasta que
 // se configuren (ver instrucciones de deploy al final del archivo).
@@ -125,8 +128,12 @@ app.post("/createMercadoPagoPreference", verifyFirebaseToken, async (req, res) =
   }
 });
 
+const marcarPagada = (reservaId, datosPago) => marcarPagadaEn(db, reservaId, datosPago);
+
 // ── POST /webhook/mercadopago
-// Recibe notificaciones IPN de MercadoPago y actualiza el estado de la reserva
+// Recibe notificaciones IPN de MercadoPago y marca la reserva pagada.
+// Solo actúa con pagos "approved": un intento rechazado o en proceso no
+// cambia el estado (el turista puede reintentar).
 app.post("/webhook/mercadopago", async (req, res) => {
   const { type, data } = req.body;
   if (type !== "payment" || !data?.id) {
@@ -135,24 +142,17 @@ app.post("/webhook/mercadopago", async (req, res) => {
 
   try {
     const payRes = await axios.get(
-      `https://api.mercadopago.com/v1/payments/${data.id}`,
+      `https://api.mercadopago.com/v1/payments/${encodeURIComponent(data.id)}`,
       { headers: { Authorization: `Bearer ${MP_ACCESS_TOKEN.value()}` } }
     );
     const { status: mpStatus, external_reference: reservaId } = payRes.data;
-    if (!reservaId) return res.status(200).send("OK");
-
-    const estado =
-      mpStatus === "approved" ? "pagada" :
-      mpStatus === "rejected" ? "cancelada" : "pendiente";
-
-    await db.collection("reservas").doc(reservaId).update({
-      estado,
-      mpPaymentId: String(data.id),
-      mpStatus,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    if (reservaId && mpStatus === "approved") {
+      await marcarPagada(reservaId, { mpPaymentId: String(data.id), mpStatus });
+    }
   } catch (err) {
-    console.error("Webhook error:", err.message);
+    // 500 para que Mercado Pago reintente: si no, el pago se pierde
+    console.error("Webhook error:", err.response?.data || err.message);
+    return res.status(500).send("Error");
   }
 
   res.status(200).send("OK");
@@ -193,8 +193,10 @@ app.post("/createPaypalOrder", verifyFirebaseToken, async (req, res) => {
     // 1. Obtener access token
     const accessToken = await paypalAccessToken();
 
-    // 2. Crear orden — monto en USD (aproximado; ajustar según moneda real)
+    // 2. Crear orden — monto en USD
+    // shortcut: cotización fija de 1000 ARS por USD, cobra mal si el dólar se mueve; leerla de config antes de habilitar PayPal
     const amountUSD = (total / 1000).toFixed(2);
+    const apiBase = API_BASE_URL.value();
     const orderRes = await axios.post(
       `${paypalBase()}/v2/checkout/orders`,
       {
@@ -202,11 +204,18 @@ app.post("/createPaypalOrder", verifyFirebaseToken, async (req, res) => {
         purchase_units: [
           {
             reference_id: reservaId,
+            // custom_id viaja en el evento de captura; reference_id no
+            custom_id: reservaId,
             amount: { currency_code: "USD", value: amountUSD },
             description: "Reserva BairesEssence",
           },
         ],
-        application_context: { user_action: "PAY_NOW" },
+        application_context: {
+          user_action: "PAY_NOW",
+          // PayPal vuelve acá tras la aprobación y ahí se captura el pago
+          return_url: `${apiBase}/paypalReturn`,
+          cancel_url: `${apiBase}/paypalReturn?cancelado=1`,
+        },
       },
       { headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" } }
     );
@@ -256,22 +265,58 @@ app.post("/paypalWebhook", async (req, res) => {
     return res.status(500).send("Error verificando el evento.");
   }
 
+  // Respaldo de /paypalReturn: si el turista cerró la pestaña antes de volver,
+  // el pago igual se registra cuando PayPal avisa la captura.
   const { event_type, resource } = req.body;
-  if (event_type === "PAYMENT.CAPTURE.COMPLETED") {
-    const reservaId = resource?.purchase_units?.[0]?.reference_id;
-    if (reservaId) {
-      try {
-        await db.collection("reservas").doc(reservaId).update({
-          estado: "pagada",
-          paypalCaptureId: resource?.id ?? null,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      } catch (err) {
-        console.error("PayPal webhook error:", err.message);
-      }
+  const reservaId = resource?.custom_id;
+  if (event_type === "PAYMENT.CAPTURE.COMPLETED" && reservaId) {
+    try {
+      await marcarPagada(reservaId, { paypalCaptureId: resource.id ?? null });
+    } catch (err) {
+      console.error("PayPal webhook error:", err.message);
+      return res.status(500).send("Error");
     }
   }
   res.status(200).send("OK");
+});
+
+const paginaRetorno = (titulo, texto) => `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${titulo}</title></head>
+<body style="font-family: sans-serif; text-align: center; padding: 48px 24px;">
+<h1>${titulo}</h1><p>${texto}</p></body></html>`;
+
+// ── GET /paypalReturn?token=<orderId>
+// PayPal redirige acá al turista después de aprobar el pago. Sin este
+// capture la orden queda aprobada pero el dinero nunca se cobra.
+app.get("/paypalReturn", async (req, res) => {
+  const orderId = req.query.token;
+  if (req.query.cancelado || typeof orderId !== "string" || !orderId) {
+    return res.send(paginaRetorno("Pago cancelado", "No se hizo ningún cobro. Podés volver a la app."));
+  }
+
+  try {
+    const capRes = await axios.post(
+      `${paypalBase()}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`,
+      {},
+      { headers: { Authorization: `Bearer ${await paypalAccessToken()}`, "Content-Type": "application/json" } }
+    );
+    const unidad = capRes.data.purchase_units?.[0];
+    const captura = unidad?.payments?.captures?.[0];
+    if (capRes.data.status === "COMPLETED" && unidad?.reference_id) {
+      await marcarPagada(unidad.reference_id, { paypalCaptureId: captura?.id ?? null, paypalOrderId: orderId });
+    }
+  } catch (err) {
+    // ORDER_ALREADY_CAPTURED: el turista recargó la página; el pago ya está registrado
+    const yaCapturada = err.response?.data?.details?.some((d) => d.issue === "ORDER_ALREADY_CAPTURED");
+    if (!yaCapturada) {
+      console.error("PayPal capture error:", err.response?.data || err.message);
+      return res.status(500).send(paginaRetorno("No se pudo completar el pago",
+        "No se cobró nada. Volvé a la app e intentá de nuevo."));
+    }
+  }
+  res.send(paginaRetorno("Pago recibido", "Ya podés volver a la app: la reserva se actualiza sola."));
 });
 
 // Exporta el Express app como una única Cloud Function HTTP (2ª gen).

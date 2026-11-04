@@ -5,7 +5,8 @@
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test": "node --test"
+    "test": "node --test",
+    "test:emulador": "firebase emulators:exec --only firestore --project demo-baires \"node --test pagada.emulador.js\""
   },
   "engines": { "node": "22" },
   "main": "index.js",

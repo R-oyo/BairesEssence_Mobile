@@ -10,7 +10,8 @@
       ".git",
       "scripts",
       "*.local",
-      "*.test.js"
+      "*.test.js",
+      "*.emulador.js"
     ]
   },
   "hosting": {
@@ -24,7 +25,8 @@
       { "source": "/createMercadoPagoPreference", "function": "api" },
       { "source": "/createPaypalOrder", "function": "api" },
       { "source": "/webhook/mercadopago", "function": "api" },
-      { "source": "/paypalWebhook", "function": "api" }
+      { "source": "/paypalWebhook", "function": "api" },
+      { "source": "/paypalReturn", "function": "api" }
     ]
   }
 }

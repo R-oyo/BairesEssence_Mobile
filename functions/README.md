@@ -6,7 +6,7 @@ estable y reescribe las rutas de la API hacia la función.
 
 - **URL base estable:** `https://baires-essence.web.app`
 - **Endpoints:** `/createMercadoPagoPreference`, `/createPaypalOrder`,
-  `/webhook/mercadopago`, `/paypalWebhook`
+  `/webhook/mercadopago`, `/paypalWebhook`, `/paypalReturn`
 - La app Android lee la URL desde Firestore `config/app.backendUrl` y, si no existe,
   usa el default `https://baires-essence.web.app` (`PagoDetalleScreen.kt`).
 
