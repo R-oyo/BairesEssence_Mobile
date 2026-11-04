@@ -9,11 +9,16 @@ service cloud.firestore {
     // arriba, no necesita regla propia (antes el móvil usaba una
     // subcolección "familia" separada, invisible para la web).
     //
-    // El dueño NO puede tocar "role", "companyId" ni "activo": si pudiera, un
-    // turista se daría rol admin o seller, o se reactivaría una cuenta que el
-    // admin desactivó. Al registrarse solo puede elegir "user" o "seller" (la
-    // web permite registrarse como agencia), y "activo" tiene que faltar o
-    // ser true.
+    // El dueño NO puede tocar "role", "companyId", "activo" ni
+    // "sellerAprobado": si pudiera, un turista se daría rol admin, una agencia
+    // se aprobaría sola o se reactivaría una cuenta que el admin desactivó.
+    //
+    // Alta de agencias (como GetYourGuide o Airbnb Experiences): se registra
+    // con role "seller", "sellerAprobado: false" y su empresa en
+    // companies/{uid}. Mientras espera solo carga borradores (ver servicios);
+    // no ve reservas ni perfiles ajenos hasta que un admin pone
+    // "sellerAprobado: true". Los sellers viejos no tienen el campo y cuentan
+    // como aprobados.
     match /users/{userId} {
       allow read:  if request.auth != null
                    && (request.auth.uid == userId || isAdmin() || isSeller());
@@ -21,12 +26,16 @@ service cloud.firestore {
         isAdmin() ||
         (request.auth.uid == userId &&
          request.resource.data.get('role', 'user') in ['user', 'seller'] &&
+         (request.resource.data.get('role', 'user') != 'seller' ||
+          request.resource.data.get('sellerAprobado', true) == false) &&
+         request.resource.data.get('companyId', null) in [null, userId] &&
          request.resource.data.get('activo', true) == true)
       );
       allow update: if request.auth != null && (
         isAdmin() ||
         (request.auth.uid == userId &&
-         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'companyId', 'activo']))
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+           ['role', 'companyId', 'activo', 'sellerAprobado']))
       );
       allow delete: if request.auth != null && (request.auth.uid == userId || isAdmin());
 
@@ -39,20 +48,37 @@ service cloud.firestore {
     // salvo "cupoActual": cualquier usuario autenticado puede descontarlo
     // (nunca subirlo) como parte de la transacción que crea una reserva
     // (saveReservaTransaccional en la web, crearReserva en el móvil).
+    // La agencia sin aprobar solo crea, edita y borra borradores propios
+    // (companyId == su uid, activo == false): no se ven en el catálogo.
     match /servicios/{id} {
       allow read:  if true;
-      allow create, delete: if request.auth != null && (isSeller() || isAdmin());
+      allow create: if request.auth != null && (
+        isSeller() || isAdmin() ||
+        (isSellerPendiente() && borradorPropio(request.resource.data))
+      );
+      allow delete: if request.auth != null && (
+        isSeller() || isAdmin() ||
+        (isSellerPendiente() && borradorPropio(resource.data))
+      );
       allow update: if request.auth != null && (
         isSeller() || isAdmin() ||
+        (isSellerPendiente() && borradorPropio(resource.data) && borradorPropio(request.resource.data)) ||
         (resource.data.diff(request.resource.data).affectedKeys().hasOnly(['cupoActual']) &&
          request.resource.data.cupoActual < resource.data.cupoActual &&
          request.resource.data.cupoActual >= 0)
       );
+
+      function borradorPropio(data) {
+        return data.get('companyId', '') == request.auth.uid
+          && data.get('activo', true) == false;
+      }
     }
 
-    // Empresas — seller gestiona la suya, admin gestiona todas
+    // Empresas — seller gestiona la suya, admin gestiona todas. La agencia
+    // sin aprobar crea y edita la suya, que vive en companies/{su uid}.
     match /companies/{id} {
-      allow read, write: if request.auth != null && (isSeller() || isAdmin());
+      allow read, write: if request.auth != null
+                         && (isSeller() || isAdmin() || request.auth.uid == id);
     }
 
     // Reservas — turista ve/crea las suyas; admin y seller ven/editan todas.
@@ -67,8 +93,7 @@ service cloud.firestore {
     // reglas) o un admin pueden marcar una reserva "pagada" o escribir los
     // campos del pago. El turista crea la reserva siempre "pendiente" y,
     // mientras siga así, solo puede editar sus datos, confirmar su parte
-    // ("confirmada_usuario") o cancelarla. El seller no puede marcarla pagada
-    // (cualquiera puede registrarse como seller desde la web).
+    // ("confirmada_usuario") o cancelarla. El seller no puede marcarla pagada.
     match /reservas/{reservaId} {
       allow read: if request.auth != null && (
         resource.data.userId == request.auth.uid ||
@@ -151,9 +176,22 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    function miUsuario() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Seller aprobado. Sin el campo "sellerAprobado" cuenta como aprobado
+    // (sellers anteriores al alta con revisión).
     function isSeller() {
-      return request.auth != null &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'seller';
+      return request.auth != null
+        && miUsuario().role == 'seller'
+        && miUsuario().get('sellerAprobado', true) == true;
+    }
+
+    function isSellerPendiente() {
+      return request.auth != null
+        && miUsuario().role == 'seller'
+        && miUsuario().get('sellerAprobado', true) == false;
     }
   }
 }
