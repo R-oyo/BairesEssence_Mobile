@@ -125,7 +125,7 @@ fun DetalleScreen(
                 Box(Modifier.fillMaxSize().background(
                     Brush.verticalGradient(listOf(Color.Black.copy(0.3f), Color.Transparent, Color.Black.copy(0.5f)))
                 ))
-                // Botón ⓘ con el crédito de la foto visible (lo exigen las licencias Creative Commons)
+                // Botón de información con el crédito de la foto visible (lo exigen las licencias Creative Commons)
                 galeria.getOrNull(pagerState.currentPage)?.let { s.creditoDe(it) }?.let { credito ->
                     // El globo va arriba del botón para no tapar los puntos indicadores
                     Column(

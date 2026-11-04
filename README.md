@@ -29,7 +29,7 @@ Las reglas de Firestore (`firestore.rules`) están duplicadas en ambos repos y h
 **Exploración**
 - Catálogo por categoría (Tours, Gastronomía, Traslados, Experiencias) con búsqueda en tiempo real y filtro por fechas de viaje
 - Detalle de cada experiencia: galería de fotos deslizable, duración, idioma, ubicación, disponibilidad, qué incluye, reseñas y contacto por WhatsApp
-- Galería en `servicios`: `imagenes` (URLs en orden), `image` (portada = `imagenes[0]`) e `imagenesCreditos` (crédito de cada foto, mismo orden). El crédito se ve con el botón ⓘ, como exigen las licencias Creative Commons; el listado completo está en [CREDITOS_IMAGENES.md](CREDITOS_IMAGENES.md)
+- Galería en `servicios`: `imagenes` (URLs en orden), `image` (portada = `imagenes[0]`) e `imagenesCreditos` (crédito de cada foto, mismo orden). El crédito se ve con el botón de información, como exigen las licencias Creative Commons; el listado completo está en [CREDITOS_IMAGENES.md](CREDITOS_IMAGENES.md)
 - Mapa de actividades (Google Maps) con filtro por favoritos o reservas
 - Paquetes especiales armados por agencia
 
