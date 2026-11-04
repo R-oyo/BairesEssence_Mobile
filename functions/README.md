@@ -59,7 +59,10 @@ Al terminar, verificá que abra: https://baires-essence.web.app
   `https://baires-essence.web.app/webhook/mercadopago` (evento: *payments*).
 - **PayPal** → app → *Webhooks* → *Add* → URL:
   `https://baires-essence.web.app/paypalWebhook` → evento
-  `PAYMENT.CAPTURE.COMPLETED`.
+  `PAYMENT.CAPTURE.COMPLETED`. Copiá el **Webhook ID** que muestra PayPal y
+  agregalo a `functions/.env` (`PAYPAL_WEBHOOK_ID=...`), después volvé a
+  deployar. Sin él, `/paypalWebhook` rechaza todos los eventos porque no
+  puede verificar la firma.
 
 ### 7. Probar el flujo
 1. Recompilar e instalar la app.

@@ -4,6 +4,7 @@ const { defineSecret, defineString } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const express = require("express");
 const axios = require("axios");
+const { calcularCobro } = require("./cobro");
 
 // En Cloud Functions las credenciales de Admin salen del service account
 // del entorno (Application Default Credentials); no hace falta cargar un JSON.
@@ -25,6 +26,9 @@ const APP_DOMAIN = defineString("APP_DOMAIN", { default: "https://www.mercadopag
 const MP_WEBHOOK_URL = defineString("MP_WEBHOOK_URL", {
   default: "https://baires-essence.web.app/webhook/mercadopago",
 });
+// ID del webhook que da el dashboard de PayPal al registrarlo. Vacío ->
+// /paypalWebhook rechaza todo, porque sin él no se puede verificar la firma.
+const PAYPAL_WEBHOOK_ID = defineString("PAYPAL_WEBHOOK_ID", { default: "" });
 
 // EmailJS: vacíos por defecto -> onReservaCreada no manda nada hasta que
 // se configuren (ver instrucciones de deploy al final del archivo).
@@ -50,33 +54,48 @@ async function verifyFirebaseToken(req, res, next) {
   }
 }
 
+// Carga la reserva y arma el cobro. Solo el dueño puede pagarla y solo si
+// el seller ya la confirmó; los precios salen de "servicios" (ver cobro.js).
+// Devuelve { error, status } si no se puede cobrar.
+async function cobroDeReserva(reservaId, uid) {
+  if (typeof reservaId !== "string" || !reservaId) {
+    return { status: 400, error: "reservaId requerido." };
+  }
+  const snap = await db.collection("reservas").doc(reservaId).get();
+  if (!snap.exists) return { status: 404, error: "Reserva no encontrada." };
+
+  const reserva = snap.data();
+  if (reserva.userId !== uid) return { status: 403, error: "La reserva no es tuya." };
+  if (reserva.estado !== "confirmada") {
+    return { status: 409, error: "La reserva todavía no está lista para pagar." };
+  }
+
+  const servicios = Array.isArray(reserva.servicios) ? reserva.servicios : [];
+  const ids = [...new Set(servicios.map((s) => s?.id).filter((id) => typeof id === "string" && id))];
+  const docs = ids.length ? await db.getAll(...ids.map((id) => db.collection("servicios").doc(id))) : [];
+  const precios = Object.fromEntries(docs.filter((d) => d.exists).map((d) => [d.id, d.get("price")]));
+
+  try {
+    return calcularCobro(servicios, precios);
+  } catch (err) {
+    return { status: 409, error: err.message };
+  }
+}
+
 // ── POST /createMercadoPagoPreference
 // Body: { reservaId: string }
 // Header: Authorization: Bearer <firebase_id_token>
 app.post("/createMercadoPagoPreference", verifyFirebaseToken, async (req, res) => {
   const { reservaId } = req.body;
-  if (!reservaId) {
-    return res.status(400).json({ error: "reservaId requerido." });
+  let cobro;
+  try {
+    cobro = await cobroDeReserva(reservaId, req.uid);
+  } catch (err) {
+    console.error("Error leyendo la reserva:", err.message);
+    return res.status(500).json({ error: "Error al crear preferencia de pago." });
   }
-
-  const snap = await db.collection("reservas").doc(reservaId).get();
-  if (!snap.exists) {
-    return res.status(404).json({ error: "Reserva no encontrada." });
-  }
-
-  const reserva = snap.data();
-  const servicios = reserva.servicios || [];
-  const total = Math.max(1, Number(reserva.total) || 0);
-
-  const items =
-    servicios.length > 0
-      ? servicios.map((s) => ({
-          title: String(s.title || "Experiencia BairesEssence"),
-          quantity: Math.max(1, Number(s.personas) || 1),
-          unit_price: Math.max(1, Number(s.price) || total / servicios.length),
-          currency_id: "ARS",
-        }))
-      : [{ title: "Reserva BairesEssence", quantity: 1, unit_price: total, currency_id: "ARS" }];
+  if (cobro.error) return res.status(cobro.status).json({ error: cobro.error });
+  const { items } = cobro;
 
   const appDomain = APP_DOMAIN.value();
   const webhookUrl = MP_WEBHOOK_URL.value();
@@ -142,36 +161,42 @@ app.post("/webhook/mercadopago", async (req, res) => {
 // ── POST /createPaypalOrder
 // Body: { reservaId: string }
 // Header: Authorization: Bearer <firebase_id_token>
+const paypalBase = () => PAYPAL_SANDBOX.value() === "false"
+  ? "https://api-m.paypal.com"
+  : "https://api-m.sandbox.paypal.com";
+
+async function paypalAccessToken() {
+  const tokenRes = await axios.post(
+    `${paypalBase()}/v1/oauth2/token`,
+    "grant_type=client_credentials",
+    {
+      auth: { username: PAYPAL_CLIENT_ID.value(), password: PAYPAL_CLIENT_SECRET.value() },
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    }
+  );
+  return tokenRes.data.access_token;
+}
+
 app.post("/createPaypalOrder", verifyFirebaseToken, async (req, res) => {
   const { reservaId } = req.body;
-  if (!reservaId) return res.status(400).json({ error: "reservaId requerido." });
-
-  const snap = await db.collection("reservas").doc(reservaId).get();
-  if (!snap.exists) return res.status(404).json({ error: "Reserva no encontrada." });
-
-  const reserva = snap.data();
-  const total = Math.max(1, Number(reserva.total) || 0);
-
-  const paypalBase = PAYPAL_SANDBOX.value() === "false"
-    ? "https://api-m.paypal.com"
-    : "https://api-m.sandbox.paypal.com";
+  let cobro;
+  try {
+    cobro = await cobroDeReserva(reservaId, req.uid);
+  } catch (err) {
+    console.error("Error leyendo la reserva:", err.message);
+    return res.status(500).json({ error: "Error al crear orden de pago con PayPal." });
+  }
+  if (cobro.error) return res.status(cobro.status).json({ error: cobro.error });
+  const { total } = cobro;
 
   try {
     // 1. Obtener access token
-    const tokenRes = await axios.post(
-      `${paypalBase}/v1/oauth2/token`,
-      "grant_type=client_credentials",
-      {
-        auth: { username: PAYPAL_CLIENT_ID.value(), password: PAYPAL_CLIENT_SECRET.value() },
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      }
-    );
-    const accessToken = tokenRes.data.access_token;
+    const accessToken = await paypalAccessToken();
 
     // 2. Crear orden — monto en USD (aproximado; ajustar según moneda real)
     const amountUSD = (total / 1000).toFixed(2);
     const orderRes = await axios.post(
-      `${paypalBase}/v2/checkout/orders`,
+      `${paypalBase()}/v2/checkout/orders`,
       {
         intent: "CAPTURE",
         purchase_units: [
@@ -197,8 +222,40 @@ app.post("/createPaypalOrder", verifyFirebaseToken, async (req, res) => {
 });
 
 // ── POST /paypalWebhook
+// Pregunta a PayPal si el evento lo mandó PayPal (firma de los headers
+// paypal-*). Sin esto, cualquiera marca una reserva "pagada" con un curl.
+async function webhookPaypalEsValido(req) {
+  const webhookId = PAYPAL_WEBHOOK_ID.value();
+  if (!webhookId || !req.rawBody) return false;
+  const h = req.headers;
+  const meta = JSON.stringify({
+    auth_algo: h["paypal-auth-algo"],
+    cert_url: h["paypal-cert-url"],
+    transmission_id: h["paypal-transmission-id"],
+    transmission_sig: h["paypal-transmission-sig"],
+    transmission_time: h["paypal-transmission-time"],
+    webhook_id: webhookId,
+  });
+  // El evento va tal cual llegó: re-serializar el JSON puede romper la firma.
+  const body = `${meta.slice(0, -1)},"webhook_event":${req.rawBody.toString("utf8")}}`;
+  const verifRes = await axios.post(
+    `${paypalBase()}/v1/notifications/verify-webhook-signature`,
+    body,
+    { headers: { Authorization: `Bearer ${await paypalAccessToken()}`, "Content-Type": "application/json" } }
+  );
+  return verifRes.data.verification_status === "SUCCESS";
+}
+
 // Recibe evento PAYMENT.CAPTURE.COMPLETED y actualiza estado de reserva
 app.post("/paypalWebhook", async (req, res) => {
+  try {
+    if (!(await webhookPaypalEsValido(req))) return res.status(400).send("Firma inválida.");
+  } catch (err) {
+    // 500 para que PayPal reintente si la verificación falló de nuestro lado
+    console.error("PayPal verify error:", err.response?.data || err.message);
+    return res.status(500).send("Error verificando el evento.");
+  }
+
   const { event_type, resource } = req.body;
   if (event_type === "PAYMENT.CAPTURE.COMPLETED") {
     const reservaId = resource?.purchase_units?.[0]?.reference_id;

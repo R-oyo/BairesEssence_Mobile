@@ -9,7 +9,8 @@
       "node_modules",
       ".git",
       "scripts",
-      "*.local"
+      "*.local",
+      "*.test.js"
     ]
   },
   "hosting": {
