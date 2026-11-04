@@ -8,10 +8,27 @@ service cloud.firestore {
     // dentro de este mismo doc — ya cubierto por el "allow write" de acá
     // arriba, no necesita regla propia (antes el móvil usaba una
     // subcolección "familia" separada, invisible para la web).
+    //
+    // El dueño NO puede tocar "role", "companyId" ni "activo": si pudiera, un
+    // turista se daría rol admin o seller, o se reactivaría una cuenta que el
+    // admin desactivó. Al registrarse solo puede elegir "user" o "seller" (la
+    // web permite registrarse como agencia), y "activo" tiene que faltar o
+    // ser true.
     match /users/{userId} {
       allow read:  if request.auth != null
                    && (request.auth.uid == userId || isAdmin() || isSeller());
-      allow write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow create: if request.auth != null && (
+        isAdmin() ||
+        (request.auth.uid == userId &&
+         request.resource.data.get('role', 'user') in ['user', 'seller'] &&
+         request.resource.data.get('activo', true) == true)
+      );
+      allow update: if request.auth != null && (
+        isAdmin() ||
+        (request.auth.uid == userId &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'companyId', 'activo']))
+      );
+      allow delete: if request.auth != null && (request.auth.uid == userId || isAdmin());
 
       match /itinerary/{docId} {
         allow read, write, delete: if request.auth != null && request.auth.uid == userId;
@@ -45,6 +62,13 @@ service cloud.firestore {
     // por "email" en el read cubre únicamente las reservas viejas, creadas
     // desde la web ANTES de que empezara a mandar userId (ver backfillUserId.js).
     // Una vez corrido ese backfill en producción, se puede borrar el fallback.
+    //
+    // Pago: solo el webhook de Mercado Pago (Admin SDK, no pasa por estas
+    // reglas) o un admin pueden marcar una reserva "pagada" o escribir los
+    // campos del pago. El turista crea la reserva siempre "pendiente" y,
+    // mientras siga así, solo puede editar sus datos, confirmar su parte
+    // ("confirmada_usuario") o cancelarla. El seller no puede marcarla pagada
+    // (cualquiera puede registrarse como seller desde la web).
     match /reservas/{reservaId} {
       allow read: if request.auth != null && (
         resource.data.userId == request.auth.uid ||
@@ -52,12 +76,35 @@ service cloud.firestore {
         isAdmin() || isSeller()
       );
       allow create: if request.auth != null
-                    && request.resource.data.userId == request.auth.uid;
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.estado == 'pendiente'
+                    && !request.resource.data.keys().hasAny(
+                         ['confirmadoPorSeller', 'confirmadoPorUsuario'].concat(camposPago()));
       allow update: if request.auth != null && (
-        isAdmin() || isSeller() ||
-        (resource.data.userId == request.auth.uid && resource.data.estado == 'pendiente')
+        isAdmin() ||
+        (isSeller() && sellerNoTocaElPago()) ||
+        turistaEditaSuReservaPendiente()
       );
       allow delete: if false;
+
+      function camposPago() {
+        return ['pagoId', 'metodoPago', 'montoPagado', 'fechaPago'];
+      }
+
+      function sellerNoTocaElPago() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposPago())
+          && (request.resource.data.get('estado', '') != 'pagada'
+              || resource.data.get('estado', '') == 'pagada');
+      }
+
+      function turistaEditaSuReservaPendiente() {
+        return resource.data.userId == request.auth.uid
+          && resource.data.estado == 'pendiente'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'pasajeros', 'servicios', 'total', 'checkin', 'checkout',
+               'confirmadoPorUsuario', 'estado', 'timestamp', 'motivoCancelacion'])
+          && request.resource.data.estado in ['pendiente', 'confirmada_usuario', 'cancelada'];
+      }
 
       // Mensajes de reserva — chat entre usuario y seller.
       // Campo unificado "autorId" (antes el móvil usaba "senderId"; los
