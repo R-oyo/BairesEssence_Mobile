@@ -247,6 +247,16 @@ object FirestoreRepository {
             )).await()
     }
 
+    // Mismo esquema que el formulario de contacto de la web: el admin lo ve en Consultas.
+    suspend fun sendConsulta(name: String, email: String, message: String) {
+        db.collection("messages").add(mapOf(
+            "name"      to name,
+            "email"     to email,
+            "message"   to message,
+            "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        )).await()
+    }
+
     suspend fun actualizarPasajeros(reservaId: String, servicios: List<Map<String, Any>>, nuevoTotal: Double) {
         db.collection("reservas").document(reservaId)
             .update(mapOf("servicios" to servicios, "total" to nuevoTotal)).await()

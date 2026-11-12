@@ -78,6 +78,8 @@ fun PerfilScreen(navController: NavController) {
     var familia by remember { mutableStateOf(listOf<Map<String, Any>>()) }
     var cargandoFamilia by remember { mutableStateOf(true) }
     var mostrarAgregarFamiliar by remember { mutableStateOf(false) }
+    var mostrarContacto by remember { mutableStateOf(false) }
+    var consultaEnviada by remember { mutableStateOf(false) }
 
     LaunchedEffect(userId) {
         if (userId != null) {
@@ -299,6 +301,18 @@ fun PerfilScreen(navController: NavController) {
             HorizontalDivider(color = BEBorder)
 
             OutlinedButton(
+                onClick = { mostrarContacto = true },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.5f))
+            ) { Text("Contactar a Baires Essence", fontWeight = FontWeight.SemiBold) }
+            if (consultaEnviada) {
+                Text("Consulta enviada. Te respondemos por email.",
+                    color = BESuccess, style = MaterialTheme.typography.bodySmall)
+            }
+
+            OutlinedButton(
                 onClick = {
                     auth.signOut()
                     navController.navigate(Screen.Landing.route) { popUpTo(0) { inclusive = true } }
@@ -323,6 +337,52 @@ fun PerfilScreen(navController: NavController) {
             }
         )
     }
+
+    if (mostrarContacto) {
+        ContactoDialog(
+            onDismiss = { mostrarContacto = false },
+            onSend = { mensaje ->
+                FirestoreRepository.sendConsulta(fullName.trim(), user?.email ?: "", mensaje)
+                mostrarContacto = false
+                consultaEnviada = true
+            }
+        )
+    }
+}
+
+@Composable
+private fun ContactoDialog(onDismiss: () -> Unit, onSend: suspend (String) -> Unit) {
+    var mensaje by remember { mutableStateOf("") }
+    var enviando by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = { if (!enviando) onDismiss() }, containerColor = BESurface,
+        title = { Text("Contacto", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Escribinos tu consulta o reclamo. Te respondemos al email de tu cuenta.",
+                    style = MaterialTheme.typography.bodySmall, color = BETextSecond)
+                error?.let { Text(it, color = BEError, style = MaterialTheme.typography.bodySmall) }
+                OutlinedTextField(value = mensaje, onValueChange = { mensaje = it; error = null },
+                    label = { Text("Mensaje") }, minLines = 4, modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder))
+            }
+        },
+        confirmButton = {
+            Button(enabled = !enviando, onClick = {
+                if (mensaje.isBlank()) { error = "Escribí un mensaje."; return@Button }
+                enviando = true
+                scope.launch {
+                    runCatching { onSend(mensaje.trim()) }
+                        .onFailure { error = "No se pudo enviar. Probá de nuevo."; enviando = false }
+                }
+            }, shape = RoundedCornerShape(10.dp), colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)) {
+                Text(if (enviando) "Enviando..." else "Enviar", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !enviando) { Text("Cancelar", color = BETextSecond) } }
+    )
 }
 
 
