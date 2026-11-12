@@ -79,7 +79,10 @@ fun PerfilScreen(navController: NavController) {
     var cargandoFamilia by remember { mutableStateOf(true) }
     var mostrarAgregarFamiliar by remember { mutableStateOf(false) }
     var mostrarContacto by remember { mutableStateOf(false) }
-    var consultaEnviada by remember { mutableStateOf(false) }
+    var mostrarQueja by remember { mutableStateOf(false) }
+    var aviso by remember { mutableStateOf<String?>(null) }
+    // Experiencias que reservó (id, título): sobre esas puede reclamar
+    var experiencias by remember { mutableStateOf(listOf<Pair<String, String>>()) }
 
     LaunchedEffect(userId) {
         if (userId != null) {
@@ -106,6 +109,13 @@ fun PerfilScreen(navController: NavController) {
                     totalReservas = snap.size()
                     confirmadas = snap.documents.count { (it.getString("estado") ?: "") in listOf("confirmada", "pagada", "finalizada") }
                     pendientes = snap.documents.count { it.getString("estado") == "pendiente" }
+                    experiencias = snap.documents
+                        .flatMap { (it.get("servicios") as? List<*>).orEmpty() }
+                        .mapNotNull { s ->
+                            val m = s as? Map<*, *>
+                            (m?.get("id") as? String)?.let { id -> id to (m["title"] as? String ?: id) }
+                        }
+                        .distinctBy { it.first }
                 }
                 .addOnFailureListener { /* stats stay at 0 on error */ }
         } else { cargando = false }
@@ -307,10 +317,14 @@ fun PerfilScreen(navController: NavController) {
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.5f))
             ) { Text("Contactar a Baires Essence", fontWeight = FontWeight.SemiBold) }
-            if (consultaEnviada) {
-                Text("Consulta enviada. Te respondemos por email.",
-                    color = BESuccess, style = MaterialTheme.typography.bodySmall)
-            }
+            OutlinedButton(
+                onClick = { mostrarQueja = true },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.5f))
+            ) { Text("Enviar una queja o reclamo", fontWeight = FontWeight.SemiBold) }
+            aviso?.let { Text(it, color = BESuccess, style = MaterialTheme.typography.bodySmall) }
 
             OutlinedButton(
                 onClick = {
@@ -339,33 +353,113 @@ fun PerfilScreen(navController: NavController) {
     }
 
     if (mostrarContacto) {
-        ContactoDialog(
+        MensajeDialog(
+            titulo = "Contacto",
+            ayuda = "Escribinos tu consulta. Te respondemos al email de tu cuenta.",
+            etiqueta = "Mensaje",
             onDismiss = { mostrarContacto = false },
             onSend = { mensaje ->
                 FirestoreRepository.sendConsulta(fullName.trim(), user?.email ?: "", mensaje)
                 mostrarContacto = false
-                consultaEnviada = true
+                aviso = "Consulta enviada. Te respondemos por email."
+            }
+        )
+    }
+
+    if (mostrarQueja && userId != null) {
+        QuejaDialog(
+            experiencias = experiencias,
+            onDismiss = { mostrarQueja = false },
+            onSend = { categoria, servicio, descripcion ->
+                FirestoreRepository.sendQueja(
+                    userId, user?.email ?: "", fullName.trim(), categoria, descripcion,
+                    servicio?.first, servicio?.second
+                )
+                mostrarQueja = false
+                aviso = "Recibimos tu queja. La va a revisar el equipo de Baires Essence."
             }
         )
     }
 }
 
+// Mismas claves que la web y que firestore.rules
+private val CATEGORIAS_QUEJA = listOf(
+    "experiencia" to "Experiencia",
+    "pago"        to "Pago",
+    "atencion"    to "Atención",
+    "aplicacion"  to "Sitio o aplicación",
+    "otro"        to "Otro"
+)
+private val QUEJA_GENERAL = "" to "Queja general"
+
 @Composable
-private fun ContactoDialog(onDismiss: () -> Unit, onSend: suspend (String) -> Unit) {
+private fun QuejaDialog(
+    experiencias: List<Pair<String, String>>,
+    onDismiss: () -> Unit,
+    onSend: suspend (categoria: String, servicio: Pair<String, String>?, descripcion: String) -> Unit
+) {
+    var categoria by remember { mutableStateOf(CATEGORIAS_QUEJA.first()) }
+    var servicio by remember { mutableStateOf(QUEJA_GENERAL) }
+    MensajeDialog(
+        titulo = "Queja o reclamo",
+        ayuda = "La recibe el equipo de Baires Essence, no el prestador.",
+        etiqueta = "Descripción",
+        onDismiss = onDismiss,
+        onSend = { onSend(categoria.first, servicio.takeIf { it != QUEJA_GENERAL }, it) }
+    ) {
+        Desplegable("Categoría", CATEGORIAS_QUEJA, categoria) { categoria = it }
+        Desplegable("Experiencia (opcional)", listOf(QUEJA_GENERAL) + experiencias, servicio) { servicio = it }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Desplegable(
+    label: String,
+    opciones: List<Pair<String, String>>,
+    seleccion: Pair<String, String>,
+    onSelect: (Pair<String, String>) -> Unit
+) {
+    var abierto by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = abierto, onExpandedChange = { abierto = it }) {
+        OutlinedTextField(value = seleccion.second, onValueChange = {}, readOnly = true, singleLine = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+            shape = RoundedCornerShape(10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder))
+        ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            opciones.forEach { opcion ->
+                DropdownMenuItem(text = { Text(opcion.second) }, onClick = { onSelect(opcion); abierto = false })
+            }
+        }
+    }
+}
+
+// Diálogo con un campo de texto largo; "campos" agrega controles arriba del texto.
+@Composable
+private fun MensajeDialog(
+    titulo: String,
+    ayuda: String,
+    etiqueta: String,
+    onDismiss: () -> Unit,
+    onSend: suspend (String) -> Unit,
+    campos: @Composable ColumnScope.() -> Unit = {}
+) {
     var mensaje by remember { mutableStateOf("") }
     var enviando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = { if (!enviando) onDismiss() }, containerColor = BESurface,
-        title = { Text("Contacto", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+        title = { Text(titulo, fontWeight = FontWeight.Bold, color = BETextPrimary) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Escribinos tu consulta o reclamo. Te respondemos al email de tu cuenta.",
-                    style = MaterialTheme.typography.bodySmall, color = BETextSecond)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(ayuda, style = MaterialTheme.typography.bodySmall, color = BETextSecond)
                 error?.let { Text(it, color = BEError, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(value = mensaje, onValueChange = { mensaje = it; error = null },
-                    label = { Text("Mensaje") }, minLines = 4, modifier = Modifier.fillMaxWidth(),
+                campos()
+                // 2000: el máximo que aceptan las reglas para una queja
+                OutlinedTextField(value = mensaje, onValueChange = { mensaje = it.take(2000); error = null },
+                    label = { Text(etiqueta) }, minLines = 4, modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder))
             }
         },

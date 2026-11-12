@@ -262,6 +262,26 @@ object FirestoreRepository {
         )).await()
     }
 
+    // Queja o reclamo (RF-10). Mismo esquema y mismas claves de categoría que
+    // la web; el admin las gestiona desde el panel. Sin servicio es general.
+    suspend fun sendQueja(
+        userId: String, email: String, fullname: String,
+        categoria: String, descripcion: String,
+        servicioId: String?, servicioTitle: String?
+    ) {
+        db.collection("quejas").add(mapOf(
+            "userId"        to userId,
+            "email"         to email,
+            "fullname"      to fullname,
+            "categoria"     to categoria,
+            "descripcion"   to descripcion,
+            "servicioId"    to servicioId,
+            "servicioTitle" to servicioTitle,
+            "estado"        to "abierta",
+            "timestamp"     to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        )).await()
+    }
+
     suspend fun actualizarPasajeros(reservaId: String, servicios: List<Map<String, Any>>, nuevoTotal: Double) {
         db.collection("reservas").document(reservaId)
             .update(mapOf("servicios" to servicios, "total" to nuevoTotal)).await()
