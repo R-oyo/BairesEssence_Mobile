@@ -105,6 +105,7 @@ object FirestoreRepository {
 
         val servicioIds = servicios.mapNotNull { it["id"] as? String }
         if (servicioIds.isEmpty()) {
+            data["companyIds"] = emptyList<String>()
             return try { db.collection("reservas").add(data).await().id }
             catch (e: Exception) { e.printStackTrace(); null }
         }
@@ -112,11 +113,15 @@ object FirestoreRepository {
         // Mismo criterio que la web (saveReservaTransaccional): valida y
         // descuenta cupoMaximo/cupoActual de cada servicio del carrito
         // dentro de una sola transacción, antes de crear la reserva.
+        // "companyIds" sale de los servicios leídos (no del carrito): con eso
+        // cada seller ve solo las reservas de su empresa (ver firestore.rules).
         return db.runTransaction { transaction ->
+            val companyIds = mutableSetOf<String>()
             servicios.forEach { s ->
                 val id = s["id"] as? String ?: return@forEach
                 val ref = db.collection("servicios").document(id)
                 val snap = transaction.get(ref)
+                snap.getString("companyId")?.takeIf { it.isNotBlank() }?.let { companyIds += it }
                 val cupoMaximo = snap.getLong("cupoMaximo")
                 if (cupoMaximo != null) {
                     val cupoActual = snap.getLong("cupoActual") ?: cupoMaximo
@@ -130,7 +135,7 @@ object FirestoreRepository {
                 }
             }
             val reservaRef = db.collection("reservas").document()
-            transaction.set(reservaRef, data)
+            transaction.set(reservaRef, data + ("companyIds" to companyIds.toList()))
             reservaRef.id
         }.await()
     }

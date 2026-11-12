@@ -81,7 +81,11 @@ service cloud.firestore {
                          && (isSeller() || isAdmin() || request.auth.uid == id);
     }
 
-    // Reservas — turista ve/crea las suyas; admin y seller ven/editan todas.
+    // Reservas — turista ve/crea las suyas; admin ve/edita todas; el seller
+    // solo las de su empresa. "companyIds" (empresas dueñas de los servicios
+    // reservados) lo escriben las dos apps al crear la reserva y después no
+    // lo cambia nadie salvo el admin. Una reserva sin el campo no la ve
+    // ningún seller (ver scripts/backfillUserId.js, migración 5).
     //
     // "userId" (UID de Firebase Auth) es el identificador canónico — tanto
     // la app móvil como la web lo escriben al crear una reserva. El fallback
@@ -98,7 +102,7 @@ service cloud.firestore {
       allow read: if request.auth != null && (
         resource.data.userId == request.auth.uid ||
         resource.data.email == request.auth.token.email ||
-        isAdmin() || isSeller()
+        isAdmin() || sellerDeLaReserva(resource.data)
       );
       allow create: if request.auth != null
                     && request.resource.data.userId == request.auth.uid
@@ -107,7 +111,7 @@ service cloud.firestore {
                          ['confirmadoPorSeller', 'confirmadoPorUsuario'].concat(camposPago()));
       allow update: if request.auth != null && (
         isAdmin() ||
-        (isSeller() && sellerNoTocaElPago()) ||
+        (sellerDeLaReserva(resource.data) && sellerNoTocaElPago()) ||
         turistaEditaSuReservaPendiente()
       );
       allow delete: if false;
@@ -117,7 +121,8 @@ service cloud.firestore {
       }
 
       function sellerNoTocaElPago() {
-        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposPago())
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+                 camposPago().concat(['companyIds']))
           && (request.resource.data.get('estado', '') != 'pagada'
               || resource.data.get('estado', '') == 'pagada');
       }
@@ -147,7 +152,8 @@ service cloud.firestore {
           return request.auth != null && (
             get(/databases/$(database)/documents/reservas/$(reservaId)).data.userId == request.auth.uid ||
             get(/databases/$(database)/documents/reservas/$(reservaId)).data.email == request.auth.token.email ||
-            isAdmin() || isSeller()
+            isAdmin() ||
+            sellerDeLaReserva(get(/databases/$(database)/documents/reservas/$(reservaId)).data)
           );
         }
       }
@@ -207,6 +213,11 @@ service cloud.firestore {
       return request.auth != null
         && miUsuario().role == 'seller'
         && miUsuario().get('sellerAprobado', true) == true;
+    }
+
+    // Seller aprobado cuya empresa tiene algún servicio en la reserva.
+    function sellerDeLaReserva(reserva) {
+      return isSeller() && miUsuario().companyId in reserva.companyIds;
     }
 
     function isSellerPendiente() {
