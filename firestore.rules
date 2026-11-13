@@ -120,9 +120,14 @@ service cloud.firestore {
         (sellerDeLaReserva(resource.data) && sellerNoTocaElPago()) ||
         turistaEditaSuReservaPendiente()
       );
-      // Solo el admin las borra (botón Eliminar del panel). El chat de la
-      // reserva y su registro en "pagos" no se borran con ella.
-      allow delete: if isAdmin();
+      // Las borra el admin (botón Eliminar del panel) y el turista, solo las
+      // suyas ya canceladas ("Mis reservas"). El chat de la reserva y su
+      // registro en "pagos" no se borran con ella.
+      allow delete: if isAdmin() || (
+        request.auth != null
+        && resource.data.userId == request.auth.uid
+        && resource.data.estado == 'cancelada'
+      );
 
       function camposPago() {
         return ['pagoId', 'metodoPago', 'montoPagado', 'fechaPago'];
