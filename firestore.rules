@@ -76,9 +76,15 @@ service cloud.firestore {
 
     // Empresas — seller gestiona la suya, admin gestiona todas. La agencia
     // sin aprobar crea y edita la suya, que vive en companies/{su uid}.
+    // Solo el admin las borra. Un seller no toca la empresa de otro.
     match /companies/{id} {
-      allow read, write: if request.auth != null
-                         && (isSeller() || isAdmin() || request.auth.uid == id);
+      allow read: if request.auth != null
+                  && (isSeller() || isAdmin() || request.auth.uid == id);
+      allow create, update: if request.auth != null && (
+        isAdmin() || request.auth.uid == id ||
+        (isSeller() && miUsuario().companyId == id)
+      );
+      allow delete: if isAdmin();
     }
 
     // Reservas — turista ve/crea las suyas; admin ve/edita todas; el seller
