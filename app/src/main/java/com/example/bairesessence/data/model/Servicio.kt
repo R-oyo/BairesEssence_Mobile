@@ -26,6 +26,8 @@ data class Servicio(
     val from: Timestamp? = null,
     val until: Timestamp? = null,
     val companyId: String = "",
+    val cupoMaximo: Int? = null, // null: sin límite
+    val cupoActual: Int? = null,
     val rating: Double = 4.5,
     val timestamp: Timestamp? = null
 ) {
@@ -33,6 +35,7 @@ data class Servicio(
         imagenes.ifEmpty { listOf(image) }.filter { it.isNotBlank() }.distinct()
     fun creditoDe(url: String): String? =
         imagenesCreditos.getOrNull(imagenes.indexOf(url))?.takeIf { it.isNotBlank() }
+    val cuposDisponibles: Int? get() = cupoMaximo?.let { cupoActual ?: it }
     val tieneMapa: Boolean get() = lat != 0.0 && lng != 0.0
     val tienePrecio: Boolean get() = precio > 0.0
     val precioFormateado: String get() =

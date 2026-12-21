@@ -68,4 +68,15 @@ class CarritoViewModelTest {
     fun `el subtotal se muestra con separador de miles`() {
         assertEquals("$3.000", item("a", 1500.0, personas = 2).subtotalFormateado)
     }
+
+    @Test
+    fun `al reservar se vacia el carrito y queda el resumen`() {
+        val vm = CarritoViewModel()
+        vm.setFechas("2026-12-01", "2026-12-05")
+        vm.agregarItem(item("a", 1000.0, personas = 2))
+        vm.reservaHecha()
+        assertTrue(vm.state.value.items.isEmpty())
+        assertEquals("a", vm.ultimaReserva?.items?.single()?.servicioId)
+        assertEquals("2026-12-05", vm.ultimaReserva?.checkout)
+    }
 }

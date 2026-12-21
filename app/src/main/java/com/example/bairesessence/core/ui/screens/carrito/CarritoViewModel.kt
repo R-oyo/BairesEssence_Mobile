@@ -2,6 +2,7 @@ package com.example.bairesessence.core.ui.screens.carrito
 
 import androidx.lifecycle.ViewModel
 import com.example.bairesessence.data.model.ItemCarrito
+import com.example.bairesessence.data.model.ResumenReserva
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +18,10 @@ class CarritoViewModel : ViewModel() {
 
     private val _state = MutableStateFlow(CarritoState())
     val state: StateFlow<CarritoState> = _state.asStateFlow()
+
+    /** Lo último que se reservó; lo muestra la pantalla de éxito. */
+    var ultimaReserva: ResumenReserva? = null
+        private set
 
     fun setFechas(checkin: String, checkout: String) {
         _state.update { it.copy(checkin = checkin, checkout = checkout) }
@@ -42,6 +47,13 @@ class CarritoViewModel : ViewModel() {
     }
 
     fun estaEnCarrito(servicioId: String) = _state.value.items.any { it.servicioId == servicioId }
+
+    /** Vacía el carrito después de reservar y guarda el resumen. */
+    fun reservaHecha() {
+        val s = _state.value
+        ultimaReserva = ResumenReserva(s.items, s.checkin, s.checkout)
+        limpiar()
+    }
 
     fun limpiar() { _state.update { it.copy(items = emptyList()) } }
 

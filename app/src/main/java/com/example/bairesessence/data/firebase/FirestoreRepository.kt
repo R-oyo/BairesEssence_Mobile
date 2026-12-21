@@ -2,8 +2,12 @@ package com.example.bairesessence.data.firebase
 
 import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.reservaTerminada
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+
+/** No quedan lugares para la experiencia [titulo]. */
+class CupoInsuficienteException(val titulo: String) : Exception("Sin cupo para $titulo")
 
 object FirestoreRepository {
 
@@ -41,6 +45,9 @@ object FirestoreRepository {
                 incluye     = d["incluye"]     as? String ?: "",
                 activo      = d["activo"]      as? Boolean ?: true,
                 whatsapp    = d["whatsapp"]    as? String ?: "",
+                companyId   = d["companyId"]   as? String ?: "",
+                cupoMaximo  = (d["cupoMaximo"] as? Number)?.toInt(),
+                cupoActual  = (d["cupoActual"] as? Number)?.toInt(),
                 rating      = (d["rating"] as? Number)?.toDouble() ?: 4.5
             )
         }
@@ -63,7 +70,7 @@ object FirestoreRepository {
      * servicios[] con id/title/image/price/personas/lat/lng
      * estado: "pendiente"
      */
-    // Lanza IllegalStateException con un mensaje para mostrar al usuario si
+    // Lanza CupoInsuficienteException (con el título de la experiencia) si
     // algún servicio del carrito no tiene cupo suficiente — el caller debe
     // envolver el llamado en runCatching (a diferencia de antes, que
     // devolvía null silenciosamente en cualquier error).
@@ -76,7 +83,8 @@ object FirestoreRepository {
         servicios: List<Map<String, Any>>,
         personas: Int,
         total: Double,
-        acompanantes: List<Map<String, Any>> = emptyList()
+        acompanantes: List<Map<String, Any>> = emptyList(),
+        comentario: String = ""
     ): String? {
         // "pasajeros" (mismo esquema que la web: titular + acompañantes,
         // cada uno con nombre/dni/fechaNacimiento) en vez de "acompanantes"
@@ -102,6 +110,7 @@ object FirestoreRepository {
             "estado"     to "pendiente",
             "timestamp"  to com.google.firebase.firestore.FieldValue.serverTimestamp()
         )
+        if (comentario.isNotBlank()) data["comentario"] = comentario.trim()
 
         val servicioIds = servicios.mapNotNull { it["id"] as? String }
         if (servicioIds.isEmpty()) {
@@ -116,26 +125,27 @@ object FirestoreRepository {
         // "companyIds" sale de los servicios leídos (no del carrito): con eso
         // cada seller ve solo las reservas de su empresa (ver firestore.rules).
         return db.runTransaction { transaction ->
-            val companyIds = mutableSetOf<String>()
-            servicios.forEach { s ->
-                val id = s["id"] as? String ?: return@forEach
+            // Firestore exige hacer todas las lecturas antes de la primera
+            // escritura: leer y descontar servicio por servicio hacía fallar
+            // las reservas con más de una experiencia.
+            val leidos = servicios.mapNotNull { s ->
+                val id = s["id"] as? String ?: return@mapNotNull null
                 val ref = db.collection("servicios").document(id)
-                val snap = transaction.get(ref)
-                snap.getString("companyId")?.takeIf { it.isNotBlank() }?.let { companyIds += it }
-                val cupoMaximo = snap.getLong("cupoMaximo")
-                if (cupoMaximo != null) {
-                    val cupoActual = snap.getLong("cupoActual") ?: cupoMaximo
-                    val personasPedidas = (s["personas"] as? Number)?.toLong() ?: 1L
-                    if (cupoActual < personasPedidas) {
-                        throw IllegalStateException(
-                            "No hay suficiente cupo disponible para \"${s["title"] ?: "la experiencia"}\"."
-                        )
-                    }
-                    transaction.update(ref, "cupoActual", cupoActual - personasPedidas)
-                }
+                Triple(s, ref, transaction.get(ref))
+            }
+            val companyIds = leidos.mapNotNull { (_, _, snap) ->
+                snap.getString("companyId")?.takeIf { it.isNotBlank() }
+            }.distinct()
+
+            leidos.forEach { (s, ref, snap) ->
+                val cupoMaximo = snap.getLong("cupoMaximo") ?: return@forEach // sin límite de cupo
+                val cupoActual = snap.getLong("cupoActual") ?: cupoMaximo
+                val personasPedidas = (s["personas"] as? Number)?.toLong() ?: 1L
+                if (cupoActual < personasPedidas) throw CupoInsuficienteException(s["title"] as? String ?: "")
+                transaction.update(ref, "cupoActual", cupoActual - personasPedidas)
             }
             val reservaRef = db.collection("reservas").document()
-            transaction.set(reservaRef, data + ("companyIds" to companyIds.toList()))
+            transaction.set(reservaRef, data + ("companyIds" to companyIds))
             reservaRef.id
         }.await()
     }
@@ -353,13 +363,14 @@ object FirestoreRepository {
             .sortedByDescending { (it["timestamp"] as? com.google.firebase.Timestamp)?.seconds }
 
     // Devuelve, de los servicioIds pasados, cuáles ya están en una reserva
-    // activa (no cancelada) del usuario. Mismo criterio que
+    // activa (ni cancelada ni terminada) del usuario. Mismo criterio que
     // checkServiciosYaReservados() de la web, filtrando client-side contra
     // el array "servicios" de cada reserva.
     suspend fun checkServiciosYaReservados(userId: String, servicioIds: List<String>): List<String> {
         val reservados = mutableSetOf<String>()
         fetchReservasByUser(userId).forEach { r ->
-            if (r["estado"] == "cancelada") return@forEach
+            if (r["estado"] in listOf("cancelada", "finalizada")) return@forEach
+            if (reservaTerminada(r["checkout"] as? String)) return@forEach
             val svcs = r["servicios"] as? List<*> ?: return@forEach
             svcs.filterIsInstance<Map<*, *>>().forEach { s ->
                 (s["id"] as? String)?.let { reservados.add(it) }

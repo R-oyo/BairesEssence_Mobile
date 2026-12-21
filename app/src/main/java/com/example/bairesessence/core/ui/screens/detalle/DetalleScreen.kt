@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
@@ -190,7 +191,8 @@ fun DetalleScreen(
                         IconButton(
                             onClick = {
                                 scope.launch {
-                                    esFavorito = FirestoreRepository.toggleFavorito(user.uid, servicioId)
+                                    runCatching { FirestoreRepository.toggleFavorito(user.uid, servicioId) }
+                                        .onSuccess { esFavorito = it }
                                 }
                             },
                             modifier = Modifier.size(40.dp)
@@ -219,13 +221,18 @@ fun DetalleScreen(
                 Spacer(Modifier.height(16.dp))
 
                 // Info rápida
-                if (s.duracion.isNotBlank() || s.idioma.isNotBlank() || s.ubicacion.isNotBlank()) {
+                val cupos = s.cuposDisponibles
+                if (s.duracion.isNotBlank() || s.idioma.isNotBlank() || s.ubicacion.isNotBlank() || cupos != null) {
                     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BESurface)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (s.duracion.isNotBlank()) InfoRow(Icons.Default.Schedule, "Duración", s.duracion)
                             if (s.idioma.isNotBlank()) InfoRow(Icons.Default.Language, "Idioma", s.idioma)
                             if (s.ubicacion.isNotBlank()) InfoRow(Icons.Default.LocationOn, "Ubicación", s.ubicacion)
                             if (s.fechaDesde != null) InfoRow(Icons.Default.DateRange, "Disponible", "${s.fechaDesde} → ${s.fechaHasta ?: "..."}")
+                            if (cupos != null) InfoRow(
+                                Icons.Default.Group, "Cupos",
+                                if (cupos > 0) "$cupos disponibles" else "Sin cupos"
+                            )
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -286,7 +293,10 @@ fun DetalleScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { if (personas > 1) personas-- }) { Text("−", color = BEPrimary, style = MaterialTheme.typography.titleLarge) }
                             Text("$personas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
-                            IconButton(onClick = { personas++ }) { Text("+", color = BEPrimary, style = MaterialTheme.typography.titleLarge) }
+                            IconButton(
+                                onClick = { personas++ },
+                                enabled = cupos == null || personas < cupos
+                            ) { Text("+", color = BEPrimary, style = MaterialTheme.typography.titleLarge) }
                         }
                     }
                 }
@@ -388,10 +398,12 @@ fun DetalleScreen(
                         carritoVm.agregarItem(ItemCarrito(
                             servicioId = s.id, title = s.title, image = s.image,
                             precio = s.precio, lat = s.lat, lng = s.lng,
-                            ubicacion = s.ubicacion, personas = personas
+                            ubicacion = s.ubicacion, personas = personas,
+                            whatsapp = s.whatsapp
                         ))
                         navController.popBackStack()
                     },
+                    enabled = s.cuposDisponibles != 0,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)

@@ -233,7 +233,8 @@ fun PaqueteDetalleScreen(
                                             precio = s.precio,
                                             lat = s.lat,
                                             lng = s.lng,
-                                            ubicacion = s.ubicacion
+                                            ubicacion = s.ubicacion,
+                                            whatsapp = s.whatsapp
                                         )
                                     )
                                 }

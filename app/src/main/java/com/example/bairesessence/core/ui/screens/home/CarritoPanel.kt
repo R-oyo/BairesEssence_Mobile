@@ -16,6 +16,7 @@ import androidx.navigation.NavController
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.core.ui.theme.*
+import com.example.bairesessence.data.firebase.CupoInsuficienteException
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
     var paso by remember { mutableStateOf(0) }
     var viajaSolo by remember { mutableStateOf(true) }
     var compNombres by remember { mutableStateOf(listOf("")) }
+    var comentario by remember { mutableStateOf("") }
     var compDnis    by remember { mutableStateOf(listOf("")) }
 
     AlertDialog(
@@ -175,6 +177,15 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                 colors = ButtonDefaults.textButtonColors(contentColor = BEPrimary)
                             ) { Text("+ Agregar otro acompañante") }
                         }
+                        OutlinedTextField(
+                            value = comentario,
+                            onValueChange = { if (it.length <= 500) comentario = it },
+                            label = { Text("Comentario (opcional)") },
+                            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
+                            maxLines = 3,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
+                        )
                         error?.let {
                             Text(it, color = BEError, style = MaterialTheme.typography.bodySmall)
                         }
@@ -206,9 +217,15 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                 mapOf("nombre" to nombre.trim(), "dni" to compDnis.getOrElse(i) { "" }.trim())
                             }.filter { (it["nombre"] as? String).orEmpty().isNotBlank() }
                         scope.launch {
-                            val yaReservados = FirestoreRepository.checkServiciosYaReservados(
-                                user!!.uid, state.items.map { it.servicioId }
-                            )
+                            val yaReservados = try {
+                                FirestoreRepository.checkServiciosYaReservados(
+                                    user!!.uid, state.items.map { it.servicioId }
+                                )
+                            } catch (e: Exception) {
+                                error = "No se pudo completar la reserva. Revisá tu conexión e intentá de nuevo."
+                                guardando = false
+                                return@launch
+                            }
                             if (yaReservados.isNotEmpty()) {
                                 val nombres = state.items.filter { it.servicioId in yaReservados }
                                     .joinToString(", ") { it.title }
@@ -229,17 +246,20 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                     servicios = serviciosMap,
                                     personas = state.items.sumOf { it2 -> it2.personas },
                                     total = carritoVm.total,
-                                    acompanantes = acompMap
+                                    acompanantes = acompMap,
+                                    comentario = comentario
                                 )
                             }.onSuccess { id ->
                                 guardando = false
                                 if (id != null) {
-                                    carritoVm.limpiar(); onClose()
+                                    carritoVm.reservaHecha(); onClose()
                                     navController.navigate(Screen.ReservaExitosa.route)
                                 } else error = "Error al confirmar. Intentá de nuevo."
                             }.onFailure { e ->
                                 guardando = false
-                                error = e.message ?: "Error al confirmar. Intentá de nuevo."
+                                error = if (e is CupoInsuficienteException)
+                                    "No hay suficiente cupo disponible para \"${e.titulo}\"."
+                                else "No se pudo completar la reserva. Revisá tu conexión e intentá de nuevo."
                             }
                         }
                     },

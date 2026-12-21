@@ -92,7 +92,7 @@ fun AppNavGraph(navController: NavHostController = rememberNavController()) {
         composable(Screen.Favoritos.route)   { FavoritosScreen(navController) }
         composable(Screen.Perfil.route)      { PerfilScreen(navController) }
         composable(Screen.MisReservas.route) { MisReservasScreen(navController) }
-        composable(Screen.ReservaExitosa.route) { ReservaExitosaScreen(navController) }
+        composable(Screen.ReservaExitosa.route) { ReservaExitosaScreen(navController, carritoVm.ultimaReserva) }
         composable(Screen.Itinerary.route) { ItineraryScreen(navController) }
 
         // ── Pago de una reserva (MercadoPago)

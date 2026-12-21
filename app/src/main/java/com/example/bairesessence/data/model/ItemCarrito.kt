@@ -8,7 +8,8 @@ data class ItemCarrito(
     val lat: Double = 0.0,
     val lng: Double = 0.0,
     val ubicacion: String = "",
-    val personas: Int = 1
+    val personas: Int = 1,
+    val whatsapp: String = ""
 ) {
     val subtotal: Double get() = precio * personas
     val precioFormateado: String get() = "$${"%,.0f".format(precio).replace(",", ".")}"

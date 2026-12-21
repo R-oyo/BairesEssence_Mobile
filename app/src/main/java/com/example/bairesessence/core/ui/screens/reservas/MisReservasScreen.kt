@@ -238,7 +238,10 @@ fun MisReservasScreen(navController: NavController) {
                                             "image"    to (s["image"] as? String ?: ""),
                                             "lat"      to (s["lat"] ?: 0.0),
                                             "lng"      to (s["lng"] ?: 0.0)
-                                        )
+                                        ) + listOf("fecha", "horario").mapNotNull { k ->
+                                            // Los carga la web; sin esto se perdían al cambiar la cantidad
+                                            (s[k] as? String)?.let { k to it }
+                                        }
                                     }
                                     OutlinedButton(
                                         onClick = {
