@@ -38,9 +38,14 @@ data class Servicio(
     val timestamp: Timestamp? = null
 ) {
     // Texto en el idioma de la app; sin traducción queda el español
-    fun titulo(idioma: String) = title_en.takeIf { idioma == "en" && it.isNotBlank() } ?: title
-    fun descripcion(idioma: String) = description_en.takeIf { idioma == "en" && it.isNotBlank() } ?: description
-    fun queIncluye(idioma: String) = incluye_en.takeIf { idioma == "en" && it.isNotBlank() } ?: incluye
+    fun titulo(idioma: String) = traducido(idioma, title_en, title)
+    fun descripcion(idioma: String) = traducido(idioma, description_en, description)
+    fun queIncluye(idioma: String) = traducido(idioma, incluye_en, incluye)
+
+    // MyMemory (traductor de la web) devolvía el aviso de cuota agotada como si
+    // fuera la traducción, y así quedó guardado en varios servicios
+    private fun traducido(idioma: String, ingles: String, original: String) =
+        if (idioma == "en" && ingles.isNotBlank() && !ES_ERROR.containsMatchIn(ingles)) ingles else original
 
     val galeria: List<String> get() =
         imagenes.ifEmpty { listOf(image) }.filter { it.isNotBlank() }.distinct()
@@ -58,3 +63,5 @@ data class Servicio(
         java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.Builder().setLanguage("es").setRegion("AR").build()).format(it)
     }
 }
+
+private val ES_ERROR = Regex("MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR", RegexOption.IGNORE_CASE)

@@ -26,6 +26,12 @@ class IdiomaTest {
     }
 
     @Test
+    fun `el aviso de cuota del traductor no se muestra como titulo`() {
+        val s = Servicio(title = "Paseo", title_en = "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS")
+        assertEquals("Paseo", s.titulo("en"))
+    }
+
+    @Test
     fun `un estado desconocido se muestra como pendiente`() {
         assertEquals(R.string.confirmada, etiquetaEstado("confirmada"))
         assertEquals(R.string.pendiente, etiquetaEstado("otro"))
