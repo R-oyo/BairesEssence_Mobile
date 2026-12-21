@@ -74,6 +74,15 @@ service cloud.firestore {
       }
     }
 
+    // Paquetes (combos armados por agencia) — los lee la app Android en la
+    // pantalla "Paquetes". Lectura pública como el catálogo; los carga solo el
+    // admin (desde la consola o el panel). Sin esta regla Firestore rechaza
+    // la lectura y la pantalla muestra "Error al cargar paquetes".
+    match /paquetes/{id} {
+      allow read:  if true;
+      allow write: if request.auth != null && isAdmin();
+    }
+
     // Empresas — seller gestiona la suya, admin gestiona todas. La agencia
     // sin aprobar crea y edita la suya, que vive en companies/{su uid}.
     // Solo el admin las borra. Un seller no toca la empresa de otro.
