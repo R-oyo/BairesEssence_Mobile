@@ -1,5 +1,8 @@
 package com.example.bairesessence.core.ui.screens.paquetes
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,7 +55,7 @@ fun PaqueteDetalleScreen(
 
     LaunchedEffect(agregado) {
         if (agregado) {
-            snackbarHostState.showSnackbar("Paquete agregado al carrito")
+            snackbarHostState.showSnackbar(texto(R.string.paquete_agregado_al_carrito))
             agregado = false
         }
     }
@@ -63,7 +66,7 @@ fun PaqueteDetalleScreen(
             TopAppBar(
                 title = {
                     Text(
-                        paquete?.nombre ?: "Paquete",
+                        paquete?.nombre ?: stringResource(R.string.paquete),
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1
@@ -88,12 +91,12 @@ fun PaqueteDetalleScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = BEError, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text("Error al cargar el paquete", color = BEError, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.error_al_cargar_el_paquete), color = BEError, style = MaterialTheme.typography.titleSmall)
                 }
             }
         } else if (paquete == null) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                Text("Paquete no encontrado", color = BEError)
+                Text(stringResource(R.string.paquete_no_encontrado), color = BEError)
             }
         } else {
             val p = paquete!!
@@ -177,7 +180,7 @@ fun PaqueteDetalleScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        "Total del paquete",
+                                        stringResource(R.string.total_del_paquete),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = BETextSecond
                                     )
@@ -197,7 +200,7 @@ fun PaqueteDetalleScreen(
                 if (servicios.isNotEmpty()) {
                     item {
                         Text(
-                            "Experiencias incluidas",
+                            stringResource(R.string.experiencias_incluidas),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = BETextPrimary,
@@ -245,7 +248,7 @@ fun PaqueteDetalleScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
                         ) {
                             Text(
-                                "Agregar paquete al carrito",
+                                stringResource(R.string.agregar_paquete_al_carrito),
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyLarge

@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.login
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.core.idioma.texto
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -89,7 +91,7 @@ fun BairesEssenceLogin(navController: NavHostController) {
                     val activo = doc.getBoolean("activo") ?: true
                     if (!activo) {
                         auth.signOut()
-                        errorMessage = "Tu cuenta está desactivada."
+                        errorMessage = texto(R.string.tu_cuenta_esta_desactivada)
                         isLoading = false
                         return@launch
                     }
@@ -104,11 +106,11 @@ fun BairesEssenceLogin(navController: NavHostController) {
             } catch (e: GetCredentialException) {
                 isLoading = false
                 Log.e("GoogleSignIn", "GetCredentialException", e)
-                errorMessage = "Google Sign-In no disponible. Verificá que tenés una cuenta de Google configurada en el dispositivo."
+                errorMessage = texto(R.string.google_sign_in_no_disponible_verifica)
             } catch (e: Exception) {
                 isLoading = false
                 Log.e("GoogleSignIn", "Exception durante sign-in", e)
-                errorMessage = e.message ?: "Error en la autenticación."
+                errorMessage = e.message ?: texto(R.string.error_en_la_autenticacion)
             }
         }
     }
@@ -120,7 +122,7 @@ fun BairesEssenceLogin(navController: NavHostController) {
         onPasswordChange = { password = it; errorMessage = null },
         onLoginClick = {
             if (email.isBlank() || password.isBlank()) {
-                errorMessage = "Completá email y contraseña."
+                errorMessage = texto(R.string.completa_email_y_contrasena)
                 return@LoginScreenUI
             }
             isLoading = true
@@ -134,7 +136,7 @@ fun BairesEssenceLogin(navController: NavHostController) {
                                 isLoading = false
                                 if (!activo) {
                                     auth.signOut()
-                                    errorMessage = "Tu cuenta está desactivada."
+                                    errorMessage = texto(R.string.tu_cuenta_esta_desactivada)
                                 } else {
                                     navController.navigate(Screen.Home.route) { popUpTo(Screen.Landing.route) { inclusive = true } }
                                 }
@@ -145,18 +147,18 @@ fun BairesEssenceLogin(navController: NavHostController) {
                             }
                     } else {
                         isLoading = false
-                        errorMessage = task.exception?.message ?: "Email o contraseña incorrectos."
+                        errorMessage = task.exception?.message ?: texto(R.string.email_o_contrasena_incorrectos)
                     }
                 }
         },
         onGoogleLoginClick = { handleGoogleSignIn() },
         onRegisterClick = { navController.navigate(Screen.Register.route) },
         onForgotPasswordClick = {
-            if (email.isBlank()) { errorMessage = "Ingresá tu email para recuperar la contraseña."; return@LoginScreenUI }
+            if (email.isBlank()) { errorMessage = texto(R.string.ingresa_tu_email_para_recuperar_la); return@LoginScreenUI }
             errorMessage = null; resetMessage = null
             FirebaseAuth.getInstance().sendPasswordResetEmail(email.trim())
-                .addOnSuccessListener { resetMessage = "Te enviamos un mail para restablecer tu contraseña." }
-                .addOnFailureListener { resetMessage = null; errorMessage = it.localizedMessage ?: "No se pudo enviar el mail." }
+                .addOnSuccessListener { resetMessage = texto(R.string.te_enviamos_un_mail_para_restablecer) }
+                .addOnFailureListener { resetMessage = null; errorMessage = it.localizedMessage ?: texto(R.string.no_se_pudo_enviar_el_mail) }
         },
         errorMessage = errorMessage,
         resetMessage = resetMessage,
@@ -209,9 +211,9 @@ fun LoginScreenUI(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Text("Bienvenido de vuelta", style = MaterialTheme.typography.headlineSmall,
+            Text(stringResource(R.string.bienvenido_de_vuelta), style = MaterialTheme.typography.headlineSmall,
                 color = Color.White, fontWeight = FontWeight.Bold)
-            Text("Iniciá sesión para continuar", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(R.string.inicia_sesion_para_continuar), style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(0.7f))
 
             Spacer(Modifier.weight(1f))
@@ -242,7 +244,7 @@ fun LoginScreenUI(
 
                     OutlinedTextField(
                         value = email, onValueChange = onEmailChange,
-                        label = { Text("Email") },
+                        label = { Text(stringResource(R.string.email)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
@@ -257,7 +259,7 @@ fun LoginScreenUI(
 
                     OutlinedTextField(
                         value = password, onValueChange = onPasswordChange,
-                        label = { Text("Contraseña") },
+                        label = { Text(stringResource(R.string.contrasena)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
@@ -279,7 +281,7 @@ fun LoginScreenUI(
                         onClick = onForgotPasswordClick,
                         modifier = Modifier.align(Alignment.End)
                     ) {
-                        Text("¿Olvidaste tu contraseña?", color = BETextSecond, fontSize = 13.sp)
+                        Text(stringResource(R.string.olvidaste_tu_contrasena), color = BETextSecond, fontSize = 13.sp)
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -291,7 +293,7 @@ fun LoginScreenUI(
                         colors = ButtonDefaults.buttonColors(containerColor = BEPrimary),
                         enabled = !isLoading
                     ) {
-                        Text("Iniciar sesión", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 16.sp)
+                        Text(stringResource(R.string.iniciar_sesion), fontWeight = FontWeight.Bold, color = Color.White, fontSize = 16.sp)
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -315,7 +317,7 @@ fun LoginScreenUI(
                         border = androidx.compose.foundation.BorderStroke(1.dp, BEBorder),
                         enabled = !isLoading
                     ) {
-                        Text("Continuar con Google", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.continuar_con_google), fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(Modifier.height(16.dp))
@@ -325,9 +327,9 @@ fun LoginScreenUI(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("¿No tenés cuenta? ", color = BETextSecond, fontSize = 14.sp)
+                        Text(stringResource(R.string.no_tenes_cuenta), color = BETextSecond, fontSize = 14.sp)
                         TextButton(onClick = onRegisterClick, enabled = !isLoading) {
-                            Text("Registrate", color = BEPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(stringResource(R.string.registrate), color = BEPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
                 }

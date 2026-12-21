@@ -1,5 +1,14 @@
 package com.example.bairesessence.core.navigation
 
+import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.core.idioma.Idioma
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,8 +72,22 @@ fun AppNavGraph(navController: NavHostController = rememberNavController()) {
 
     val auth = FirebaseAuth.getInstance()
 
+    val context = LocalContext.current
+    var uid by remember { mutableStateOf(auth.currentUser?.uid) }
+
+    // Al iniciar sesión se aplica el idioma preferido del perfil (RF-02)
+    LaunchedEffect(uid) {
+        val preferido = uid?.let { runCatching { FirestoreRepository.fetchIdioma(it) }.getOrNull() }
+            ?: return@LaunchedEffect
+        if (Idioma.normalizar(preferido) != Idioma.actual(context)) {
+            Idioma.guardar(context, preferido)
+            (context as? Activity)?.recreate()
+        }
+    }
+
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            uid = firebaseAuth.currentUser?.uid
             if (firebaseAuth.currentUser == null &&
                 navController.currentDestination?.route in PROTECTED_ROUTES
             ) {

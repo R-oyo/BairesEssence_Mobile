@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.register
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -50,11 +52,11 @@ fun BairesEssenceRegister(navController: NavHostController) {
         onRegisterClick = {
             when {
                 name.isBlank() || email.isBlank() || password.isBlank() ->
-                    errorMessage = "Completá todos los campos."
+                    errorMessage = texto(R.string.completa_todos_los_campos)
                 password != confirmPassword ->
-                    errorMessage = "Las contraseñas no coinciden."
+                    errorMessage = texto(R.string.las_contrasenas_no_coinciden)
                 password.length < 6 ->
-                    errorMessage = "La contraseña debe tener al menos 6 caracteres."
+                    errorMessage = texto(R.string.la_contrasena_debe_tener_al_menos)
                 else -> {
                     isLoading = true
                     auth?.createUserWithEmailAndPassword(email, password)
@@ -80,7 +82,7 @@ fun BairesEssenceRegister(navController: NavHostController) {
                                     }
                             } else {
                                 isLoading = false
-                                errorMessage = task.exception?.message ?: "Error al crear la cuenta."
+                                errorMessage = task.exception?.message ?: texto(R.string.error_al_crear_la_cuenta)
                             }
                         }
                 }
@@ -135,9 +137,9 @@ fun RegisterScreenUI(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Text("Creá tu cuenta", style = MaterialTheme.typography.headlineSmall,
+            Text(stringResource(R.string.crea_tu_cuenta), style = MaterialTheme.typography.headlineSmall,
                 color = Color.White, fontWeight = FontWeight.Bold)
-            Text("Gratis y sin compromisos", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(R.string.gratis_y_sin_compromisos), style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(0.7f))
 
             Spacer(Modifier.height(32.dp))
@@ -165,10 +167,10 @@ fun RegisterScreenUI(
                     }
 
                     listOf(
-                        Triple("Nombre completo", name, onNameChange to KeyboardType.Text),
-                        Triple("Email", email, onEmailChange to KeyboardType.Email),
-                        Triple("Contraseña", password, onPasswordChange to KeyboardType.Password),
-                        Triple("Confirmar contraseña", confirmPassword, onConfirmPasswordChange to KeyboardType.Password)
+                        Triple(stringResource(R.string.nombre_completo), name, onNameChange to KeyboardType.Text),
+                        Triple(stringResource(R.string.email), email, onEmailChange to KeyboardType.Email),
+                        Triple(stringResource(R.string.contrasena), password, onPasswordChange to KeyboardType.Password),
+                        Triple(stringResource(R.string.confirmar_contrasena), confirmPassword, onConfirmPasswordChange to KeyboardType.Password)
                     ).forEachIndexed { idx, (label, value, pair) ->
                         val (onChange, kbType) = pair
                         OutlinedTextField(
@@ -197,7 +199,7 @@ fun RegisterScreenUI(
                         colors = ButtonDefaults.buttonColors(containerColor = BEPrimary),
                         enabled = !isLoading
                     ) {
-                        Text("Crear cuenta", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 16.sp)
+                        Text(stringResource(R.string.crear_cuenta), fontWeight = FontWeight.Bold, color = Color.White, fontSize = 16.sp)
                     }
 
                     Spacer(Modifier.height(16.dp))
@@ -207,9 +209,9 @@ fun RegisterScreenUI(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("¿Ya tenés cuenta? ", color = BETextSecond, fontSize = 14.sp)
+                        Text(stringResource(R.string.ya_tenes_cuenta), color = BETextSecond, fontSize = 14.sp)
                         TextButton(onClick = onLoginClick, enabled = !isLoading) {
-                            Text("Iniciá sesión", color = BEPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(stringResource(R.string.inicia_sesion), color = BEPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
                 }

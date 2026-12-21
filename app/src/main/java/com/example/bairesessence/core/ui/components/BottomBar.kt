@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
@@ -20,11 +22,11 @@ data class NavItem(val route: String, val icon: ImageVector, val label: String)
 @Composable
 fun BottomBar(navController: NavController) {
     val items = listOf(
-        NavItem("home",       Icons.Default.Home,      "Inicio"),
-        NavItem("favoritos",  Icons.Default.Favorite,  "Favoritos"),
-        NavItem("itinerary",  Icons.Default.DateRange, "Itinerario"),
-        NavItem("mis_reservas", Icons.AutoMirrored.Filled.ListAlt, "Reservas"),
-        NavItem("perfil",     Icons.Default.Person,    "Perfil"),
+        NavItem("home",       Icons.Default.Home,      stringResource(R.string.inicio)),
+        NavItem("favoritos",  Icons.Default.Favorite,  stringResource(R.string.favoritos)),
+        NavItem("itinerary",  Icons.Default.DateRange, stringResource(R.string.itinerario)),
+        NavItem("mis_reservas", Icons.AutoMirrored.Filled.ListAlt, stringResource(R.string.reservas)),
+        NavItem("perfil",     Icons.Default.Person,    stringResource(R.string.perfil)),
     )
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 

@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.detalle
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -88,11 +90,13 @@ fun DetalleScreen(
 
     val s = servicio ?: run {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No se encontró la experiencia", color = BETextSecond)
+            Text(stringResource(R.string.no_se_encontro_la_experiencia), color = BETextSecond)
         }
         return
     }
 
+    val idiomaApp = stringResource(R.string.codigo_idioma)
+    val titulo = s.titulo(idiomaApp)
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             // Hero: galería deslizable
@@ -117,7 +121,7 @@ fun DetalleScreen(
                         AsyncImage(
                             model = galeria[page],
                             contentDescription = if (galeria.size > 1)
-                                "${s.title} (${page + 1} de ${galeria.size})" else s.title,
+                                stringResource(R.string.foto_n_de, titulo, page + 1, galeria.size) else titulo,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -152,8 +156,8 @@ fun DetalleScreen(
                             Surface(shape = CircleShape, color = Color.White.copy(0.9f)) {
                                 Icon(
                                     Icons.Outlined.Info,
-                                    contentDescription = if (verCredito) "Ocultar crédito de la foto"
-                                        else "Ver crédito de la foto",
+                                    contentDescription = if (verCredito) stringResource(R.string.ocultar_credito_de_la_foto)
+                                        else stringResource(R.string.ver_credito_de_la_foto),
                                     modifier = Modifier.padding(6.dp).size(20.dp),
                                     tint = BETextPrimary
                                 )
@@ -199,7 +203,7 @@ fun DetalleScreen(
                         ) {
                             Icon(
                                 imageVector = if (esFavorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Favorito",
+                                contentDescription = stringResource(R.string.favorito),
                                 tint = if (esFavorito) BEError else BETextMuted
                             )
                         }
@@ -215,7 +219,7 @@ fun DetalleScreen(
             }
 
             Column(modifier = Modifier.background(BEBackground).padding(20.dp)) {
-                Text(s.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(titulo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 RatingStars(s.rating)
                 Spacer(Modifier.height(16.dp))
@@ -225,13 +229,13 @@ fun DetalleScreen(
                 if (s.duracion.isNotBlank() || s.idioma.isNotBlank() || s.ubicacion.isNotBlank() || cupos != null) {
                     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BESurface)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (s.duracion.isNotBlank()) InfoRow(Icons.Default.Schedule, "Duración", s.duracion)
-                            if (s.idioma.isNotBlank()) InfoRow(Icons.Default.Language, "Idioma", s.idioma)
-                            if (s.ubicacion.isNotBlank()) InfoRow(Icons.Default.LocationOn, "Ubicación", s.ubicacion)
-                            if (s.fechaDesde != null) InfoRow(Icons.Default.DateRange, "Disponible", "${s.fechaDesde} → ${s.fechaHasta ?: "..."}")
+                            if (s.duracion.isNotBlank()) InfoRow(Icons.Default.Schedule, stringResource(R.string.duracion), s.duracion)
+                            if (s.idioma.isNotBlank()) InfoRow(Icons.Default.Language, stringResource(R.string.idioma), s.idioma)
+                            if (s.ubicacion.isNotBlank()) InfoRow(Icons.Default.LocationOn, stringResource(R.string.ubicacion), s.ubicacion)
+                            if (s.fechaDesde != null) InfoRow(Icons.Default.DateRange, stringResource(R.string.disponible), "${s.fechaDesde} → ${s.fechaHasta ?: "..."}")
                             if (cupos != null) InfoRow(
-                                Icons.Default.Group, "Cupos",
-                                if (cupos > 0) "$cupos disponibles" else "Sin cupos"
+                                Icons.Default.Group, stringResource(R.string.cupos),
+                                if (cupos > 0) stringResource(R.string.cupos_disponibles, cupos) else stringResource(R.string.sin_cupos)
                             )
                         }
                     }
@@ -249,22 +253,22 @@ fun DetalleScreen(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                         border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.4f))
-                    ) { Text("Ver ubicación en Maps", fontWeight = FontWeight.SemiBold) }
+                    ) { Text(stringResource(R.string.ver_ubicacion_en_maps), fontWeight = FontWeight.SemiBold) }
                 }
 
                 Spacer(Modifier.height(16.dp))
-                Text("Descripción", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.descripcion), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
-                Text(s.description, style = MaterialTheme.typography.bodyMedium, color = BETextSecond)
+                Text(s.descripcion(idiomaApp), style = MaterialTheme.typography.bodyMedium, color = BETextSecond)
 
                 if (s.incluye.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
                     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF))) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("¿Qué incluye?", style = MaterialTheme.typography.titleSmall,
+                            Text(stringResource(R.string.que_incluye), style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold, color = BEPrimaryDark)
                             Spacer(Modifier.height(4.dp))
-                            Text(s.incluye, style = MaterialTheme.typography.bodyMedium, color = BEPrimary)
+                            Text(s.queIncluye(idiomaApp), style = MaterialTheme.typography.bodyMedium, color = BEPrimary)
                         }
                     }
                 }
@@ -280,7 +284,7 @@ fun DetalleScreen(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF25D366)),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF25D366).copy(0.5f))
-                    ) { Text("Consultar por WhatsApp", fontWeight = FontWeight.SemiBold) }
+                    ) { Text(stringResource(R.string.consultar_por_whatsapp), fontWeight = FontWeight.SemiBold) }
                 }
 
                 // Selector de personas
@@ -289,7 +293,7 @@ fun DetalleScreen(
                     Row(Modifier.fillMaxWidth().padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text("Personas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.personas), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { if (personas > 1) personas-- }) { Text("−", color = BEPrimary, style = MaterialTheme.typography.titleLarge) }
                             Text("$personas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
@@ -306,7 +310,7 @@ fun DetalleScreen(
                     Spacer(Modifier.height(8.dp))
                     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF))) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Subtotal", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = BEPrimaryDark)
+                            Text(stringResource(R.string.subtotal), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = BEPrimaryDark)
                             Text("$${"%,.0f".format(s.precio * personas).replace(",", ".")}",
                                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = BEPrimary)
                         }
@@ -322,7 +326,7 @@ fun DetalleScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Reseñas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.resenas), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     if (reviews.isNotEmpty()) {
                         val avg = reviews.mapNotNull { (it["estrellas"] as? Number)?.toDouble() }.average()
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -335,13 +339,13 @@ fun DetalleScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 if (reviews.isEmpty()) {
-                    Text("Todavía no hay reseñas para esta experiencia.",
+                    Text(stringResource(R.string.todavia_no_hay_resenas_para_esta),
                         style = MaterialTheme.typography.bodyMedium, color = BETextMuted)
                 } else {
                     reviews.take(5).forEach { r ->
                         val rVal = (r["estrellas"] as? Number)?.toInt()?.coerceIn(0, 5) ?: 0
                         val comment = r["texto"] as? String
-                        val author = r["userName"] as? String ?: "Usuario"
+                        val author = r["userName"] as? String ?: stringResource(R.string.usuario)
                         Card(
                             shape = RoundedCornerShape(10.dp),
                             colors = CardDefaults.cardColors(containerColor = BESurfaceVar),
@@ -385,10 +389,10 @@ fun DetalleScreen(
         Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .background(BESurface).padding(16.dp)) {
             if (s.tienePrecio) {
-                Text("Desde", style = MaterialTheme.typography.labelSmall, color = BETextSecond)
+                Text(stringResource(R.string.desde), style = MaterialTheme.typography.labelSmall, color = BETextSecond)
                 Text(s.precioFormateado, style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold, color = BETextPrimary)
-                Text("por persona", style = MaterialTheme.typography.labelSmall, color = BETextSecond)
+                Text(stringResource(R.string.por_persona), style = MaterialTheme.typography.labelSmall, color = BETextSecond)
                 Spacer(Modifier.height(8.dp))
             }
 
@@ -408,7 +412,7 @@ fun DetalleScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
                 ) {
-                    Text("+ Agregar al carrito", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.agregar_al_carrito), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             } else {
                 OutlinedButton(
@@ -417,7 +421,7 @@ fun DetalleScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BEError)
                 ) {
-                    Text("En carrito — Quitar", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.en_carrito_quitar), fontWeight = FontWeight.Bold)
                 }
             }
         }

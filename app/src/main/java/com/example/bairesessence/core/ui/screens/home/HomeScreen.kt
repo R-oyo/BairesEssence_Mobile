@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.home
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,10 +48,10 @@ import kotlinx.coroutines.launch
 
 // (clave Firestore, título visible en el carrusel)
 private val CATEGORIAS = listOf(
-    "Tours"         to "Tours",
-    "Gastronomia"   to "Gastronomía",
-    "Traslados"     to "Traslados",
-    "Experiencias"  to "Experiencias"
+    "Tours"         to R.string.cat_tours,
+    "Gastronomia"   to R.string.cat_gastronomia,
+    "Traslados"     to R.string.cat_traslados,
+    "Experiencias"  to R.string.cat_experiencias
 )
 
 @Composable
@@ -109,7 +111,9 @@ fun CatalogoScreen(
     }
     // Resultados de búsqueda textual
     val resultados = if (busqueda.isNotBlank())
-        porFecha.filter { it.title.contains(busqueda, true) || it.description.contains(busqueda, true) }
+        porFecha.filter { s ->
+            listOf(s.title, s.description, s.title_en, s.description_en).any { it.contains(busqueda, true) }
+        }
     else emptyList()
     // Secciones del carrusel agrupadas por categoría
     val seccionesCarrusel = CATEGORIAS.mapNotNull { (key, titulo) ->
@@ -143,21 +147,21 @@ fun CatalogoScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Column(modifier = androidx.compose.ui.Modifier.weight(1f)) {
-                                        Text("Verificá tu email", fontWeight = FontWeight.SemiBold,
+                                        Text(stringResource(R.string.verifica_tu_email), fontWeight = FontWeight.SemiBold,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = androidx.compose.ui.graphics.Color(0xFF7D5700))
-                                        Text(if (sent) "Mail enviado. Revisá tu bandeja." else "Tu cuenta no está verificada.",
+                                        Text(if (sent) stringResource(R.string.mail_enviado_revisa_tu_bandeja) else stringResource(R.string.tu_cuenta_no_esta_verificada),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = androidx.compose.ui.graphics.Color(0xFF7D5700))
                                     }
                                     if (!sent) {
                                         TextButton(onClick = { authUser.sendEmailVerification(); sent = true }) {
-                                            Text("Reenviar", style = MaterialTheme.typography.bodySmall,
+                                            Text(stringResource(R.string.reenviar), style = MaterialTheme.typography.bodySmall,
                                                 color = androidx.compose.ui.graphics.Color(0xFF7D5700), fontWeight = FontWeight.Bold)
                                         }
                                     }
                                     TextButton(onClick = { dismissed = true }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Cerrar",
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cerrar),
                                             tint = androidx.compose.ui.graphics.Color(0xFF7D5700),
                                             modifier = Modifier.size(16.dp))
                                     }
@@ -183,18 +187,18 @@ fun CatalogoScreen(
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 IconButton(onClick = { navController.navigate(Screen.Mapa.route) }) {
-                                    Icon(Icons.Default.Map, "Mapa", tint = Color.White)
+                                    Icon(Icons.Default.Map, stringResource(R.string.mapa), tint = Color.White)
                                 }
                                 BadgedBox(badge = {
                                     if (carritoState.items.isNotEmpty())
                                         Badge(containerColor = BEPrimary) { Text("${carritoState.items.size}") }
                                 }) {
                                     IconButton(onClick = { mostrarCarrito = true }) {
-                                        Icon(Icons.Default.ShoppingCart, "Carrito", tint = Color.White)
+                                        Icon(Icons.Default.ShoppingCart, stringResource(R.string.carrito), tint = Color.White)
                                     }
                                 }
                                 IconButton(onClick = { navController.navigate(Screen.Perfil.route) }) {
-                                    Icon(Icons.Default.Person, "Perfil", tint = Color.White)
+                                    Icon(Icons.Default.Person, stringResource(R.string.perfil), tint = Color.White)
                                 }
                             }
                         }
@@ -204,7 +208,7 @@ fun CatalogoScreen(
                         // Search bar
                         OutlinedTextField(
                             value = busqueda, onValueChange = { busqueda = it },
-                            placeholder = { Text("Buscar experiencias...", color = Color.White.copy(0.45f)) },
+                            placeholder = { Text(stringResource(R.string.buscar_experiencias), color = Color.White.copy(0.45f)) },
                             leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.White.copy(0.6f)) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
@@ -231,10 +235,10 @@ fun CatalogoScreen(
                                 Text("${carritoState.checkin} → ${carritoState.checkout}",
                                     style = MaterialTheme.typography.bodySmall)
                                 Spacer(Modifier.width(6.dp))
-                                Icon(Icons.Default.Edit, contentDescription = "Editar fechas",
+                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.editar_fechas),
                                     modifier = Modifier.size(14.dp))
                             } else {
-                                Text("Agregar fechas de viaje",
+                                Text(stringResource(R.string.agregar_fechas_de_viaje),
                                     style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -265,7 +269,7 @@ fun CatalogoScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.Default.Warning, contentDescription = null, tint = BEError, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
-                                Text("Error al cargar experiencias", color = BEError,
+                                Text(stringResource(R.string.error_al_cargar_experiencias), color = BEError,
                                     style = MaterialTheme.typography.titleSmall)
                             }
                         }
@@ -285,9 +289,9 @@ fun CatalogoScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(Icons.Default.Search, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(48.dp))
                                     Spacer(Modifier.height(8.dp))
-                                    Text("Sin resultados", style = MaterialTheme.typography.titleSmall, color = BETextSecond)
+                                    Text(stringResource(R.string.sin_resultados), style = MaterialTheme.typography.titleSmall, color = BETextSecond)
                                     TextButton(onClick = { busqueda = "" }) {
-                                        Text("Limpiar búsqueda", color = BEPrimary)
+                                        Text(stringResource(R.string.limpiar_busqueda), color = BEPrimary)
                                     }
                                 }
                             }
@@ -313,10 +317,10 @@ fun CatalogoScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(Icons.Default.DateRange, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(48.dp))
                                     Spacer(Modifier.height(8.dp))
-                                    Text("No hay experiencias en esas fechas",
+                                    Text(stringResource(R.string.no_hay_experiencias_en_esas_fechas),
                                         style = MaterialTheme.typography.titleSmall, color = BETextSecond)
                                     TextButton(onClick = { carritoVm.setFechas("", "") }) {
-                                        Text("Quitar filtro de fechas", color = BEPrimary)
+                                        Text(stringResource(R.string.quitar_filtro_de_fechas), color = BEPrimary)
                                     }
                                 }
                             }
@@ -329,13 +333,13 @@ fun CatalogoScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "Paquetes especiales",
+                                    stringResource(R.string.paquetes_especiales),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = BETextPrimary
                                 )
                                 TextButton(onClick = { navController.navigate(Screen.Paquetes.route) }) {
-                                    Text("Ver todos", color = BEPrimary, style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.ver_todos), color = BEPrimary, style = MaterialTheme.typography.bodySmall)
                                     Spacer(Modifier.width(4.dp))
                                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
                                         tint = BEPrimary, modifier = Modifier.size(14.dp))
@@ -345,7 +349,7 @@ fun CatalogoScreen(
                         items(seccionesCarrusel) { (titulo, svcs) ->
                             Column(modifier = Modifier.padding(vertical = 12.dp)) {
                                 Text(
-                                    titulo,
+                                    stringResource(titulo),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = BETextPrimary,

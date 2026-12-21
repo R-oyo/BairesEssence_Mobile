@@ -1,5 +1,6 @@
 package com.example.bairesessence.core.ui.screens.landing
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -74,7 +75,7 @@ fun LandingScreen(navController: NavHostController) {
             Spacer(Modifier.height(20.dp))
 
             Text(
-                "Descubrí Buenos Aires\ncomo nunca antes",
+                stringResource(R.string.landing_titulo),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -85,7 +86,7 @@ fun LandingScreen(navController: NavHostController) {
             Spacer(Modifier.height(12.dp))
 
             Text(
-                "Tours, gastronomía, cultura y experiencias únicas curadas para vos.",
+                stringResource(R.string.tours_gastronomia_cultura_y_experiencias_unicas),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(0.8f),
                 textAlign = TextAlign.Center
@@ -98,9 +99,9 @@ fun LandingScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                TrustBadge("4.9", "Valoración media", icon = Icons.Default.Star)
-                TrustBadge("500+", "Experiencias")
-                TrustBadge("10k+", "Viajeros")
+                TrustBadge("4.9", stringResource(R.string.valoracion_media), icon = Icons.Default.Star)
+                TrustBadge("500+", stringResource(R.string.experiencias))
+                TrustBadge("10k+", stringResource(R.string.viajeros))
             }
 
             Spacer(Modifier.height(32.dp))
@@ -112,7 +113,7 @@ fun LandingScreen(navController: NavHostController) {
                 colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
             ) {
                 Text(
-                    "Iniciar sesión",
+                    stringResource(R.string.iniciar_sesion),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -129,7 +130,7 @@ fun LandingScreen(navController: NavHostController) {
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White.copy(0.7f))
             ) {
                 Text(
-                    "Crear cuenta gratis",
+                    stringResource(R.string.crear_cuenta_gratis),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
                 )

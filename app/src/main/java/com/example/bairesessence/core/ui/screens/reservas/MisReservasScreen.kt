@@ -1,5 +1,9 @@
 package com.example.bairesessence.core.ui.screens.reservas
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +24,7 @@ import androidx.navigation.NavController
 import com.example.bairesessence.core.ui.components.BottomBar
 import com.example.bairesessence.core.ui.components.DateRangePickerDialog
 import com.example.bairesessence.core.ui.components.ResenaDialog
+import com.example.bairesessence.core.ui.components.etiquetaEstado
 import com.example.bairesessence.core.ui.theme.*
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
@@ -64,23 +69,12 @@ fun MisReservasScreen(navController: NavController) {
             else         -> BEWarning
         }
     }
-    val estadoLabel = { e: String ->
-        when (e) {
-            "confirmada_usuario" -> "Esperando seller"
-            "confirmada" -> "Confirmada"
-            "pagada"     -> "Pagada"
-            "cancelada"  -> "Cancelada"
-            "finalizada" -> "Finalizada"
-            else         -> "Pendiente"
-        }
-    }
-
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Mis Reservas", fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text(stringResource(R.string.mis_reservas), fontWeight = FontWeight.SemiBold, color = Color.White)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BEDark)
             )
@@ -97,7 +91,7 @@ fun MisReservasScreen(navController: NavController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = BEError, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text("Error al cargar reservas", color = BEError, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.error_al_cargar_reservas), color = BEError, style = MaterialTheme.typography.titleSmall)
                 }
             }
 
@@ -105,13 +99,13 @@ fun MisReservasScreen(navController: NavController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Luggage, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(64.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text("No tenés reservas todavía", style = MaterialTheme.typography.titleMedium, color = BETextSecond)
+                    Text(stringResource(R.string.no_tenes_reservas_todavia), style = MaterialTheme.typography.titleMedium, color = BETextSecond)
                     Spacer(Modifier.height(12.dp))
                     Button(
                         onClick = { navController.navigate("home") },
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-                    ) { Text("Explorar experiencias", color = Color.White, fontWeight = FontWeight.Bold) }
+                    ) { Text(stringResource(R.string.explorar_experiencias), color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             }
 
@@ -151,7 +145,7 @@ fun MisReservasScreen(navController: NavController) {
                                             style = MaterialTheme.typography.bodySmall, color = BETextMuted)
                                     }
                                     Surface(shape = RoundedCornerShape(99.dp), color = color.copy(alpha = 0.13f)) {
-                                        Text(estadoLabel(estado),
+                                        Text(stringResource(etiquetaEstado(estado)),
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = color, fontWeight = FontWeight.Bold)
@@ -166,7 +160,7 @@ fun MisReservasScreen(navController: NavController) {
                                             Box(Modifier.size(6.dp).background(BEPrimary, RoundedCornerShape(99.dp)))
                                             Spacer(Modifier.width(8.dp))
                                             Text(
-                                                "${s["title"] ?: "Experiencia"} · $personas persona${if (personas != 1) "s" else ""}",
+                                                "${s["title"] ?: stringResource(R.string.experiencia)} · ${pluralStringResource(R.plurals.n_personas, personas, personas)}",
                                                 style = MaterialTheme.typography.bodySmall, color = BETextSecond
                                             )
                                         }
@@ -194,7 +188,7 @@ fun MisReservasScreen(navController: NavController) {
                                     Spacer(Modifier.height(8.dp))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Total", style = MaterialTheme.typography.bodyMedium,
+                                        Text(stringResource(R.string.total), style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold, color = BETextSecond)
                                         Text("${"$"}${"%,.0f".format(total).replace(",", ".")}",
                                             style = MaterialTheme.typography.titleSmall,
@@ -211,7 +205,7 @@ fun MisReservasScreen(navController: NavController) {
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF009EE3))
                                     ) {
-                                        Text("Pagar con MercadoPago", color = Color.White,
+                                        Text(stringResource(R.string.pagar_con_mercadopago), color = Color.White,
                                             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
@@ -220,7 +214,7 @@ fun MisReservasScreen(navController: NavController) {
                                 if (estado == "confirmada_usuario") {
                                     Spacer(Modifier.height(8.dp))
                                     Surface(shape = RoundedCornerShape(8.dp), color = BEPrimary.copy(0.08f)) {
-                                        Text("Confirmaste tu parte. Estamos esperando que el seller confirme para habilitar el pago.",
+                                        Text(stringResource(R.string.confirmaste_tu_parte_estamos_esperando_que),
                                             modifier = Modifier.padding(8.dp),
                                             style = MaterialTheme.typography.bodySmall, color = BEPrimary)
                                     }
@@ -259,7 +253,7 @@ fun MisReservasScreen(navController: NavController) {
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BEWarning),
                                         border = androidx.compose.foundation.BorderStroke(1.dp, BEWarning.copy(0.5f))
-                                    ) { Text("Pasajeros (nombre y DNI)", fontWeight = FontWeight.SemiBold) }
+                                    ) { Text(stringResource(R.string.pasajeros_nombre_y_dni), fontWeight = FontWeight.SemiBold) }
                                     Spacer(Modifier.height(6.dp))
                                     OutlinedButton(
                                         onClick = { pasajerosTarget = Pair(reservaId, serviciosList) },
@@ -267,7 +261,7 @@ fun MisReservasScreen(navController: NavController) {
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BEWarning),
                                         border = androidx.compose.foundation.BorderStroke(1.dp, BEWarning.copy(0.5f))
-                                    ) { Text("Cantidad por actividad", fontWeight = FontWeight.SemiBold) }
+                                    ) { Text(stringResource(R.string.cantidad_por_actividad), fontWeight = FontWeight.SemiBold) }
                                     Spacer(Modifier.height(6.dp))
                                     OutlinedButton(
                                         onClick = {
@@ -281,7 +275,7 @@ fun MisReservasScreen(navController: NavController) {
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                                         border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.4f))
-                                    ) { Text("Modificar fechas", fontWeight = FontWeight.SemiBold) }
+                                    ) { Text(stringResource(R.string.modificar_fechas), fontWeight = FontWeight.SemiBold) }
                                     Spacer(Modifier.height(6.dp))
                                     Button(
                                         onClick = {
@@ -294,14 +288,14 @@ fun MisReservasScreen(navController: NavController) {
                                                 confirmarTarget = reservaId
                                             } else {
                                                 scope.launch {
-                                                    snackbarHostState.showSnackbar("Completá nombre y DNI del titular en \"Pasajeros\" antes de confirmar.")
+                                                    snackbarHostState.showSnackbar(texto(R.string.completa_titular))
                                                 }
                                             }
                                         },
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-                                    ) { Text("Confirmar reserva", color = Color.White, fontWeight = FontWeight.SemiBold) }
+                                    ) { Text(stringResource(R.string.confirmar_reserva), color = Color.White, fontWeight = FontWeight.SemiBold) }
                                     Spacer(Modifier.height(6.dp))
                                     OutlinedButton(
                                         onClick = { cancelarTarget = reservaId },
@@ -309,7 +303,7 @@ fun MisReservasScreen(navController: NavController) {
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BEError),
                                         border = androidx.compose.foundation.BorderStroke(1.dp, BEError.copy(0.4f))
-                                    ) { Text("Cancelar reserva", fontWeight = FontWeight.SemiBold) }
+                                    ) { Text(stringResource(R.string.cancelar_reserva), fontWeight = FontWeight.SemiBold) }
                                 }
 
                                 // Reseña
@@ -317,14 +311,14 @@ fun MisReservasScreen(navController: NavController) {
                                     Spacer(Modifier.height(10.dp))
                                     val firstSvc = svcs.filterIsInstance<Map<*, *>>().firstOrNull()
                                     val svcId = firstSvc?.get("id") as? String ?: ""
-                                    val svcTitle = firstSvc?.get("title") as? String ?: "la experiencia"
+                                    val svcTitle = firstSvc?.get("title") as? String ?: stringResource(R.string.la_experiencia)
                                     OutlinedButton(
                                         onClick = { resenaTarget = Triple(reservaId, svcId, svcTitle) },
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BEStarColor),
                                         border = androidx.compose.foundation.BorderStroke(1.dp, BEStarColor.copy(0.5f))
-                                    ) { Text("Dejar reseña", fontWeight = FontWeight.SemiBold) }
+                                    ) { Text(stringResource(R.string.dejar_resena), fontWeight = FontWeight.SemiBold) }
                                 }
 
                                 // Chat
@@ -335,7 +329,7 @@ fun MisReservasScreen(navController: NavController) {
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.4f))
-                                ) { Text("Chat con equipo", fontWeight = FontWeight.SemiBold) }
+                                ) { Text(stringResource(R.string.chat_con_equipo), fontWeight = FontWeight.SemiBold) }
 
                                 // Ver en mapa
                                 Spacer(Modifier.height(6.dp))
@@ -345,7 +339,7 @@ fun MisReservasScreen(navController: NavController) {
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.4f))
-                                ) { Text("Ver en mapa", fontWeight = FontWeight.SemiBold) }
+                                ) { Text(stringResource(R.string.ver_en_mapa), fontWeight = FontWeight.SemiBold) }
                             }
                         }
                     }
@@ -390,9 +384,9 @@ fun MisReservasScreen(navController: NavController) {
         AlertDialog(
             onDismissRequest = { cancelarTarget = null },
             containerColor = BESurface,
-            title = { Text("¿Cancelar reserva?", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+            title = { Text(stringResource(R.string.cancelar_reserva_pregunta), fontWeight = FontWeight.Bold, color = BETextPrimary) },
             text = {
-                Text("Esta acción no se puede deshacer. ¿Estás seguro de que querés cancelar esta reserva?",
+                Text(stringResource(R.string.esta_accion_no_se_puede_deshacer),
                     style = MaterialTheme.typography.bodyMedium, color = BETextSecond)
             },
             confirmButton = {
@@ -400,10 +394,10 @@ fun MisReservasScreen(navController: NavController) {
                     onClick = { vm.cancelarReserva(rId); cancelarTarget = null },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BEError)
-                ) { Text("Sí, cancelar", color = Color.White, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.si_cancelar), color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { cancelarTarget = null }) { Text("No, volver", color = BETextSecond) }
+                TextButton(onClick = { cancelarTarget = null }) { Text(stringResource(R.string.no_volver), color = BETextSecond) }
             }
         )
     }
@@ -412,9 +406,9 @@ fun MisReservasScreen(navController: NavController) {
         AlertDialog(
             onDismissRequest = { confirmarTarget = null },
             containerColor = BESurface,
-            title = { Text("¿Confirmar reserva?", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+            title = { Text(stringResource(R.string.confirmar_reserva_pregunta), fontWeight = FontWeight.Bold, color = BETextPrimary) },
             text = {
-                Text("Una vez confirmada, ya no vas a poder editar pasajeros ni fechas. El equipo la revisará para habilitar el pago.",
+                Text(stringResource(R.string.una_vez_confirmada_ya_no_vas),
                     style = MaterialTheme.typography.bodyMedium, color = BETextSecond)
             },
             confirmButton = {
@@ -422,10 +416,10 @@ fun MisReservasScreen(navController: NavController) {
                     onClick = { vm.confirmarReserva(rId); confirmarTarget = null },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-                ) { Text("Sí, confirmar", color = Color.White, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.si_confirmar), color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarTarget = null }) { Text("Todavía no", color = BETextSecond) }
+                TextButton(onClick = { confirmarTarget = null }) { Text(stringResource(R.string.todavia_no), color = BETextSecond) }
             }
         )
     }
@@ -458,7 +452,7 @@ private fun PasajerosNombradosDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = BESurface,
-        title = { Text("Pasajeros", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+        title = { Text(stringResource(R.string.pasajeros), fontWeight = FontWeight.Bold, color = BETextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 nombres.indices.forEach { i ->
@@ -467,7 +461,7 @@ private fun PasajerosNombradosDialog(
                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (i == 0) "Titular" else "Acompañante $i",
+                                Text(if (i == 0) stringResource(R.string.titular) else stringResource(R.string.acompanante_n, i),
                                     style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = BETextMuted)
                                 if (i != 0) {
                                     TextButton(
@@ -477,27 +471,27 @@ private fun PasajerosNombradosDialog(
                                             fechas = fechas.toMutableList().also { it.removeAt(i) }
                                         },
                                         colors = ButtonDefaults.textButtonColors(contentColor = BEError)
-                                    ) { Text("Quitar", style = MaterialTheme.typography.labelSmall) }
+                                    ) { Text(stringResource(R.string.quitar), style = MaterialTheme.typography.labelSmall) }
                                 }
                             }
                             OutlinedTextField(
                                 value = nombres[i],
                                 onValueChange = { v -> nombres = nombres.toMutableList().also { it[i] = v } },
-                                label = { Text("Nombre completo") }, singleLine = true,
+                                label = { Text(stringResource(R.string.nombre_completo)) }, singleLine = true,
                                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
                             )
                             OutlinedTextField(
                                 value = dnis[i],
                                 onValueChange = { v -> dnis = dnis.toMutableList().also { it[i] = v } },
-                                label = { Text("DNI / Pasaporte") }, singleLine = true,
+                                label = { Text(stringResource(R.string.dni_pasaporte)) }, singleLine = true,
                                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
                             )
                             OutlinedTextField(
                                 value = fechas[i],
                                 onValueChange = { v -> fechas = fechas.toMutableList().also { it[i] = v } },
-                                label = { Text("Fecha nacimiento (dd/MM/yyyy)") }, singleLine = true,
+                                label = { Text(stringResource(R.string.fecha_nacimiento_dd_mm_yyyy)) }, singleLine = true,
                                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
                             )
@@ -507,7 +501,7 @@ private fun PasajerosNombradosDialog(
                 TextButton(
                     onClick = { nombres = nombres + ""; dnis = dnis + ""; fechas = fechas + "" },
                     colors = ButtonDefaults.textButtonColors(contentColor = BEPrimary)
-                ) { Text("+ Agregar pasajero") }
+                ) { Text(stringResource(R.string.agregar_pasajero)) }
             }
         },
         confirmButton = {
@@ -525,10 +519,10 @@ private fun PasajerosNombradosDialog(
                 enabled = nombres[0].isNotBlank(),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-            ) { Text("Guardar", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.guardar), color = Color.White, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = BETextSecond) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar), color = BETextSecond) }
         }
     )
 }
@@ -547,11 +541,11 @@ private fun PasajerosDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = BESurface,
-        title = { Text("Editar reserva", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+        title = { Text(stringResource(R.string.editar_reserva), fontWeight = FontWeight.Bold, color = BETextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (servicios.indices.all { it in eliminados }) {
-                    Text("No podés quitar todas las experiencias.",
+                    Text(stringResource(R.string.no_podes_quitar_todas_las_experiencias),
                         color = BEError, style = MaterialTheme.typography.bodySmall)
                 }
                 servicios.forEachIndexed { i, svc ->
@@ -563,16 +557,16 @@ private fun PasajerosDialog(
                         Column(Modifier.padding(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text(svc["title"] as? String ?: "Experiencia",
+                                Text(svc["title"] as? String ?: stringResource(R.string.experiencia),
                                     style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                                     color = BETextPrimary, modifier = Modifier.weight(1f))
                                 TextButton(
                                     onClick = { eliminados = eliminados + i },
                                     colors = ButtonDefaults.textButtonColors(contentColor = BEError)
-                                ) { Text("Quitar", style = MaterialTheme.typography.labelSmall) }
+                                ) { Text(stringResource(R.string.quitar), style = MaterialTheme.typography.labelSmall) }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Pasajeros:", style = MaterialTheme.typography.bodySmall, color = BETextMuted)
+                                Text(stringResource(R.string.pasajeros_dos_puntos), style = MaterialTheme.typography.bodySmall, color = BETextMuted)
                                 IconButton(onClick = {
                                     if (personas > 1)
                                         personasPorServicio = personasPorServicio.toMutableList().also { it[i] = personas - 1 }
@@ -606,10 +600,10 @@ private fun PasajerosDialog(
                 enabled = servicios.indices.any { it !in eliminados },
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-            ) { Text("Guardar", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.guardar), color = Color.White, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = BETextSecond) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar), color = BETextSecond) }
         }
     )
 }

@@ -1,5 +1,12 @@
 package com.example.bairesessence.core.ui.screens.perfil
 
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.withTimeoutOrNull
+import com.example.bairesessence.core.idioma.Idioma
+import android.app.Activity
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,6 +86,7 @@ fun PerfilScreen(navController: NavController) {
     var cargandoFamilia by remember { mutableStateOf(true) }
     var mostrarAgregarFamiliar by remember { mutableStateOf(false) }
     var mostrarContacto by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var mostrarQueja by remember { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
     // Experiencias que reservó (id, título): sobre esas puede reclamar
@@ -124,7 +132,7 @@ fun PerfilScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mi Perfil", fontWeight = FontWeight.SemiBold, color = Color.White) },
+                title = { Text(stringResource(R.string.mi_perfil), fontWeight = FontWeight.SemiBold, color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White)
@@ -132,7 +140,7 @@ fun PerfilScreen(navController: NavController) {
                 },
                 actions = {
                     IconButton(onClick = { navController.navigate(Screen.MisReservas.route) }) {
-                        Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = "Mis Reservas", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = stringResource(R.string.mis_reservas), tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BEDark)
@@ -161,7 +169,7 @@ fun PerfilScreen(navController: NavController) {
                         if (photoUrl != null) {
                             AsyncImage(
                                 model = photoUrl,
-                                contentDescription = "Foto de perfil",
+                                contentDescription = stringResource(R.string.foto_de_perfil),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -184,7 +192,7 @@ fun PerfilScreen(navController: NavController) {
                             .clickable(enabled = !subiendoFoto) { imagePickerLauncher.launch("image/*") },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = "Cambiar foto", tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.CameraAlt, contentDescription = stringResource(R.string.cambiar_foto), tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -198,11 +206,11 @@ fun PerfilScreen(navController: NavController) {
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        StatItem(value = totalReservas.toString(), label = "Reservas")
+                        StatItem(value = totalReservas.toString(), label = stringResource(R.string.reservas))
                         VerticalDivider(modifier = Modifier.height(40.dp), color = BEBorder)
-                        StatItem(value = confirmadas.toString(), label = "Confirmadas")
+                        StatItem(value = confirmadas.toString(), label = stringResource(R.string.confirmadas))
                         VerticalDivider(modifier = Modifier.height(40.dp), color = BEBorder)
-                        StatItem(value = pendientes.toString(), label = "Pendientes")
+                        StatItem(value = pendientes.toString(), label = stringResource(R.string.pendientes))
                     }
                 }
             }
@@ -212,7 +220,7 @@ fun PerfilScreen(navController: NavController) {
                 value = user?.email ?: "",
                 onValueChange = {},
                 readOnly = true, enabled = false,
-                label = { Text("Email") },
+                label = { Text(stringResource(R.string.email)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -226,7 +234,7 @@ fun PerfilScreen(navController: NavController) {
             OutlinedTextField(
                 value = fullName,
                 onValueChange = { fullName = it; guardado = false },
-                label = { Text("Nombre completo") },
+                label = { Text(stringResource(R.string.nombre_completo)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 singleLine = true,
@@ -237,7 +245,7 @@ fun PerfilScreen(navController: NavController) {
 
             if (guardado) {
                 Surface(shape = RoundedCornerShape(8.dp), color = BEPrimary.copy(0.1f)) {
-                    Text("Perfil actualizado correctamente",
+                    Text(stringResource(R.string.perfil_actualizado_correctamente),
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                         color = BEPrimaryDark, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -261,7 +269,7 @@ fun PerfilScreen(navController: NavController) {
             ) {
                 if (guardando) CircularProgressIndicator(color = Color.White,
                     modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Guardar cambios", color = Color.White, fontWeight = FontWeight.SemiBold)
+                else Text(stringResource(R.string.guardar_cambios), color = Color.White, fontWeight = FontWeight.SemiBold)
             }
 
             OutlinedButton(
@@ -270,18 +278,18 @@ fun PerfilScreen(navController: NavController) {
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.5f))
-            ) { Text("Ver mis reservas", fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.ver_mis_reservas), fontWeight = FontWeight.SemiBold) }
 
             HorizontalDivider(color = BEBorder)
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Grupo Familiar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { mostrarAgregarFamiliar = true }) { Text("+ Agregar", color = BEPrimary) }
+                Text(stringResource(R.string.grupo_familiar), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { mostrarAgregarFamiliar = true }) { Text(stringResource(R.string.mas_agregar), color = BEPrimary) }
             }
             if (cargandoFamilia) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = BEPrimary, strokeWidth = 2.dp)
             } else if (familia.isEmpty()) {
-                Text("Todavía no agregaste familiares.", style = MaterialTheme.typography.bodyMedium, color = BETextMuted)
+                Text(stringResource(R.string.todavia_no_agregaste_familiares), style = MaterialTheme.typography.bodyMedium, color = BETextMuted)
             } else {
                 familia.forEach { f ->
                     Card(shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = BESurfaceVar),
@@ -316,14 +324,36 @@ fun PerfilScreen(navController: NavController) {
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.5f))
-            ) { Text("Contactar a Baires Essence", fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.contactar_a_baires_essence), fontWeight = FontWeight.SemiBold) }
             OutlinedButton(
                 onClick = { mostrarQueja = true },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimary),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.5f))
-            ) { Text("Enviar una queja o reclamo", fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.enviar_una_queja_o_reclamo), fontWeight = FontWeight.SemiBold) }
+
+            // Idioma preferido (RF-02): queda en el perfil y en este teléfono
+            Text(stringResource(R.string.idioma_app), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Idioma.ESPANOL to "Español", Idioma.INGLES to "English").forEach { (codigo, nombre) ->
+                    val elegido = stringResource(R.string.codigo_idioma) == codigo
+                    FilterChip(
+                        selected = elegido,
+                        onClick = {
+                            if (!elegido) scope.launch {
+                                Idioma.guardar(context, codigo)
+                                // Sin conexión queda en cola; no se espera para cambiar la pantalla
+                                if (userId != null) withTimeoutOrNull(1500) {
+                                    runCatching { FirestoreRepository.guardarIdioma(userId, codigo) }
+                                }
+                                (context as? Activity)?.recreate()
+                            }
+                        },
+                        label = { Text(nombre) }
+                    )
+                }
+            }
             aviso?.let { Text(it, color = BESuccess, style = MaterialTheme.typography.bodySmall) }
 
             OutlinedButton(
@@ -335,7 +365,7 @@ fun PerfilScreen(navController: NavController) {
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = BEError),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BEError.copy(0.4f))
-            ) { Text("Cerrar sesión", fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.cerrar_sesion), fontWeight = FontWeight.SemiBold) }
         }
     }
 
@@ -354,14 +384,14 @@ fun PerfilScreen(navController: NavController) {
 
     if (mostrarContacto) {
         MensajeDialog(
-            titulo = "Contacto",
-            ayuda = "Escribinos tu consulta. Te respondemos al email de tu cuenta.",
-            etiqueta = "Mensaje",
+            titulo = stringResource(R.string.contacto),
+            ayuda = stringResource(R.string.escribinos_tu_consulta_te_respondemos_al),
+            etiqueta = stringResource(R.string.mensaje),
             onDismiss = { mostrarContacto = false },
             onSend = { mensaje ->
                 FirestoreRepository.sendConsulta(fullName.trim(), user?.email ?: "", mensaje)
                 mostrarContacto = false
-                aviso = "Consulta enviada. Te respondemos por email."
+                aviso = texto(R.string.consulta_enviada_te_respondemos_por_email)
             }
         )
     }
@@ -376,7 +406,7 @@ fun PerfilScreen(navController: NavController) {
                     servicio?.first, servicio?.second
                 )
                 mostrarQueja = false
-                aviso = "Recibimos tu queja. La va a revisar el equipo de Baires Essence."
+                aviso = texto(R.string.recibimos_tu_queja_la_va_a)
             }
         )
     }
@@ -384,13 +414,12 @@ fun PerfilScreen(navController: NavController) {
 
 // Mismas claves que la web y que firestore.rules
 private val CATEGORIAS_QUEJA = listOf(
-    "experiencia" to "Experiencia",
-    "pago"        to "Pago",
-    "atencion"    to "Atención",
-    "aplicacion"  to "Sitio o aplicación",
-    "otro"        to "Otro"
+    "experiencia" to R.string.experiencia,
+    "pago"        to R.string.queja_pago,
+    "atencion"    to R.string.queja_atencion,
+    "aplicacion"  to R.string.queja_aplicacion,
+    "otro"        to R.string.queja_otro
 )
-private val QUEJA_GENERAL = "" to "Queja general"
 
 @Composable
 private fun QuejaDialog(
@@ -398,17 +427,19 @@ private fun QuejaDialog(
     onDismiss: () -> Unit,
     onSend: suspend (categoria: String, servicio: Pair<String, String>?, descripcion: String) -> Unit
 ) {
-    var categoria by remember { mutableStateOf(CATEGORIAS_QUEJA.first()) }
-    var servicio by remember { mutableStateOf(QUEJA_GENERAL) }
+    val categorias = CATEGORIAS_QUEJA.map { (clave, nombre) -> clave to stringResource(nombre) }
+    val general = "" to stringResource(R.string.queja_general)
+    var categoria by remember { mutableStateOf(categorias.first()) }
+    var servicio by remember { mutableStateOf(general) }
     MensajeDialog(
-        titulo = "Queja o reclamo",
-        ayuda = "La recibe el equipo de Baires Essence, no el prestador.",
-        etiqueta = "Descripción",
+        titulo = stringResource(R.string.queja_o_reclamo),
+        ayuda = stringResource(R.string.la_recibe_el_equipo_de_baires),
+        etiqueta = stringResource(R.string.descripcion),
         onDismiss = onDismiss,
-        onSend = { onSend(categoria.first, servicio.takeIf { it != QUEJA_GENERAL }, it) }
+        onSend = { onSend(categoria.first, servicio.takeIf { it != general }, it) }
     ) {
-        Desplegable("Categoría", CATEGORIAS_QUEJA, categoria) { categoria = it }
-        Desplegable("Experiencia (opcional)", listOf(QUEJA_GENERAL) + experiencias, servicio) { servicio = it }
+        Desplegable(stringResource(R.string.categoria), categorias, categoria) { categoria = it }
+        Desplegable(stringResource(R.string.experiencia_opcional), listOf(general) + experiencias, servicio) { servicio = it }
     }
 }
 
@@ -465,17 +496,17 @@ private fun MensajeDialog(
         },
         confirmButton = {
             Button(enabled = !enviando, onClick = {
-                if (mensaje.isBlank()) { error = "Escribí un mensaje."; return@Button }
+                if (mensaje.isBlank()) { error = texto(R.string.error_escribi_un_mensaje); return@Button }
                 enviando = true
                 scope.launch {
                     runCatching { onSend(mensaje.trim()) }
-                        .onFailure { error = "No se pudo enviar. Probá de nuevo."; enviando = false }
+                        .onFailure { error = texto(R.string.no_se_pudo_enviar_proba_de); enviando = false }
                 }
             }, shape = RoundedCornerShape(10.dp), colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)) {
-                Text(if (enviando) "Enviando..." else "Enviar", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(if (enviando) stringResource(R.string.enviando) else stringResource(R.string.enviar), color = Color.White, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !enviando) { Text("Cancelar", color = BETextSecond) } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !enviando) { Text(stringResource(R.string.cancelar), color = BETextSecond) } }
     )
 }
 
@@ -489,35 +520,35 @@ private fun AgregarFamiliarDialog(onDismiss: () -> Unit, onConfirm: (Map<String,
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = BESurface,
-        title = { Text("Agregar familiar", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+        title = { Text(stringResource(R.string.agregar_familiar), fontWeight = FontWeight.Bold, color = BETextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 error?.let { Text(it, color = BEError, style = MaterialTheme.typography.bodySmall) }
                 OutlinedTextField(value = nombre, onValueChange = { nombre = it; error = null },
-                    label = { Text("Nombre completo") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.nombre_completo)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder))
                 OutlinedTextField(value = dni, onValueChange = { dni = it },
-                    label = { Text("DNI / Pasaporte") }, singleLine = true,
+                    label = { Text(stringResource(R.string.dni_pasaporte)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder))
                 OutlinedTextField(value = fechaNacimiento, onValueChange = { fechaNacimiento = it },
-                    label = { Text("Fecha nacimiento (dd/MM/yyyy)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.fecha_nacimiento_dd_mm_yyyy)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder))
                 OutlinedTextField(value = relacion, onValueChange = { relacion = it },
-                    label = { Text("Relación (Cónyuge, Hijo/a…)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.relacion_conyuge_hijo_a)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder))
             }
         },
         confirmButton = {
             Button(onClick = {
-                if (nombre.isBlank()) { error = "El nombre es obligatorio."; return@Button }
+                if (nombre.isBlank()) { error = texto(R.string.el_nombre_es_obligatorio); return@Button }
                 onConfirm(mapOf("nombre" to nombre.trim(), "dni" to dni.trim(), "fechaNacimiento" to fechaNacimiento.trim(), "relacion" to relacion.trim()))
             }, shape = RoundedCornerShape(10.dp), colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)) {
-                Text("Agregar", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.agregar), color = Color.White, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar", color = BETextSecond) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar), color = BETextSecond) } }
     )
 }
 

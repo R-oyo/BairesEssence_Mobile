@@ -1,5 +1,8 @@
 package com.example.bairesessence.core.ui.screens.itinerary
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.bairesessence.core.ui.components.BottomBar
+import com.example.bairesessence.core.ui.components.etiquetaEstado
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.google.firebase.auth.FirebaseAuth
@@ -82,10 +86,10 @@ fun ItineraryScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mi Itinerario", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Color.White) },
+                title = { Text(stringResource(R.string.mi_itinerario), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Color.White) },
                 actions = {
                     IconButton(onClick = { navController.navigate("mapa_filtrado/itinerario") }) {
-                        Icon(Icons.Default.Map, "Ver ruta en mapa", tint = Color.White)
+                        Icon(Icons.Default.Map, stringResource(R.string.ver_ruta_en_mapa), tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BEDark)
@@ -96,7 +100,7 @@ fun ItineraryScreen(navController: NavController) {
                 onClick = { mostrarAgregarActividad = true },
                 containerColor = BEPrimary
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Agregar actividad", tint = Color.White)
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.agregar_actividad), tint = Color.White)
             }
         },
         bottomBar = { BottomBar(navController) },
@@ -111,8 +115,8 @@ fun ItineraryScreen(navController: NavController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.DateRange, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text("Aún no tenés actividades", style = MaterialTheme.typography.titleMedium, color = BETextSecondary)
-                    Text("Tocá + para agregar una actividad", style = MaterialTheme.typography.bodyMedium, color = BETextMuted)
+                    Text(stringResource(R.string.aun_no_tenes_actividades), style = MaterialTheme.typography.titleMedium, color = BETextSecondary)
+                    Text(stringResource(R.string.toca_para_agregar_una_actividad), style = MaterialTheme.typography.bodyMedium, color = BETextMuted)
                 }
             }
         } else {
@@ -124,7 +128,7 @@ fun ItineraryScreen(navController: NavController) {
                 // ── Próximas reservas
                 if (reservas.isNotEmpty()) {
                     item {
-                        Text("Próximas reservas",
+                        Text(stringResource(R.string.proximas_reservas),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = BETextPrimary,
@@ -160,7 +164,7 @@ fun ItineraryScreen(navController: NavController) {
                                             fontWeight = FontWeight.SemiBold,
                                             color = BETextPrimary)
                                         Surface(shape = RoundedCornerShape(99.dp), color = estadoColor.copy(0.13f)) {
-                                            Text(estado,
+                                            Text(stringResource(etiquetaEstado(estado)),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = estadoColor, fontWeight = FontWeight.Bold)
@@ -169,7 +173,7 @@ fun ItineraryScreen(navController: NavController) {
                                     if (!svcs.isNullOrEmpty()) {
                                         Spacer(Modifier.height(6.dp))
                                         svcs.forEach { s ->
-                                            Text("• ${s["title"] ?: "Experiencia"}",
+                                            Text("• ${s["title"] ?: stringResource(R.string.experiencia)}",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = BETextSecond)
                                         }
@@ -184,7 +188,7 @@ fun ItineraryScreen(navController: NavController) {
                 // ── Actividades manuales
                 if (actividades.isNotEmpty()) {
                     item {
-                        Text("Mis actividades",
+                        Text(stringResource(R.string.mis_actividades),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = BETextPrimary,
@@ -267,14 +271,14 @@ private fun AgregarActividadDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = BESurface,
-        title = { Text("Nueva actividad", fontWeight = FontWeight.Bold, color = BETextPrimary) },
+        title = { Text(stringResource(R.string.nueva_actividad), fontWeight = FontWeight.Bold, color = BETextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 error?.let { Text(it, color = BEError, style = MaterialTheme.typography.bodySmall) }
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it; error = null },
-                    label = { Text("Título *") },
+                    label = { Text(stringResource(R.string.titulo)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
@@ -283,7 +287,7 @@ private fun AgregarActividadDialog(
                 OutlinedTextField(
                     value = time,
                     onValueChange = { time = it },
-                    label = { Text("Horario (ej: 10:00 hs)") },
+                    label = { Text(stringResource(R.string.horario_ej_10_00_hs)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
@@ -292,7 +296,7 @@ private fun AgregarActividadDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Descripción (opcional)") },
+                    label = { Text(stringResource(R.string.descripcion_opcional)) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
                     minLines = 2,
@@ -304,15 +308,15 @@ private fun AgregarActividadDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (title.isBlank()) { error = "El título es obligatorio."; return@Button }
+                    if (title.isBlank()) { error = texto(R.string.el_titulo_es_obligatorio); return@Button }
                     onConfirm(time.trim(), title.trim(), description.trim())
                 },
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-            ) { Text("Agregar", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.agregar), color = Color.White, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = BETextSecond) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar), color = BETextSecond) }
         }
     )
 }

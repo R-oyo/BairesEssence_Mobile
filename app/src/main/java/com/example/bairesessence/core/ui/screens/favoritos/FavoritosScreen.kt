@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.favoritos
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -49,7 +51,7 @@ fun FavoritosScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mis favoritos", fontWeight = FontWeight.SemiBold, color = Color.White) },
+                title = { Text(stringResource(R.string.mis_favoritos), fontWeight = FontWeight.SemiBold, color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White)
@@ -70,7 +72,7 @@ fun FavoritosScreen(navController: NavController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = BEError, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text("Error al cargar favoritos", color = BEError, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.error_al_cargar_favoritos), color = BEError, style = MaterialTheme.typography.titleSmall)
                 }
             }
 
@@ -78,17 +80,17 @@ fun FavoritosScreen(navController: NavController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
                     Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(64.dp))
                     Spacer(Modifier.height(12.dp))
-                    Text("Todavía no guardaste nada", style = MaterialTheme.typography.titleMedium,
+                    Text(stringResource(R.string.todavia_no_guardaste_nada), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold, color = BETextPrimary)
                     Spacer(Modifier.height(6.dp))
-                    Text("Presioná el corazón en cualquier experiencia para guardarla aquí.",
+                    Text(stringResource(R.string.presiona_el_corazon_en_cualquier_experiencia),
                         style = MaterialTheme.typography.bodyMedium, color = BETextSecond)
                     Spacer(Modifier.height(20.dp))
                     Button(
                         onClick = { navController.navigate("home") },
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-                    ) { Text("Explorar experiencias", color = Color.White, fontWeight = FontWeight.Bold) }
+                    ) { Text(stringResource(R.string.explorar_experiencias), color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             }
 
@@ -108,7 +110,7 @@ fun FavoritosScreen(navController: NavController) {
                             style = MaterialTheme.typography.bodySmall, color = BETextMuted
                         )
                         TextButton(onClick = { navController.navigate("mapa_filtrado/favoritos") }) {
-                            Text("Ver en mapa", color = BEPrimary, style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.ver_en_mapa), color = BEPrimary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

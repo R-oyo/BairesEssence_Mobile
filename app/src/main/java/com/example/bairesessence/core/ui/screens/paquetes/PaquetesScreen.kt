@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.paquetes
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,7 +44,7 @@ fun PaquetesScreen(navController: NavController) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Paquetes especiales", fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text(stringResource(R.string.paquetes_especiales), fontWeight = FontWeight.SemiBold, color = Color.White)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
@@ -64,7 +66,7 @@ fun PaquetesScreen(navController: NavController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = BEError, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text("Error al cargar paquetes", color = BEError, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.error_al_cargar_paquetes), color = BEError, style = MaterialTheme.typography.titleSmall)
                 }
             }
 
@@ -72,10 +74,10 @@ fun PaquetesScreen(navController: NavController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(64.dp))
                     Spacer(Modifier.height(12.dp))
-                    Text("No hay paquetes disponibles", style = MaterialTheme.typography.titleMedium,
+                    Text(stringResource(R.string.no_hay_paquetes_disponibles), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold, color = BETextPrimary)
                     Spacer(Modifier.height(6.dp))
-                    Text("Pronto tendremos paquetes especiales para vos.",
+                    Text(stringResource(R.string.pronto_tendremos_paquetes_especiales_para_vos),
                         style = MaterialTheme.typography.bodyMedium, color = BETextSecond)
                 }
             }

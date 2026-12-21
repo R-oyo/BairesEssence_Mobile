@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -68,17 +70,17 @@ fun DateRangePickerDialog(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
             ) {
-                Text("Aplicar", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.aplicar), color = Color.White, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             if (onClearDates != null) {
                 TextButton(onClick = onClearDates) {
-                    Text("Quitar fechas", color = BETextMuted)
+                    Text(stringResource(R.string.quitar_fechas), color = BETextMuted)
                 }
             } else {
                 TextButton(onClick = onDismiss) {
-                    Text("Cancelar", color = BETextSecond)
+                    Text(stringResource(R.string.cancelar), color = BETextSecond)
                 }
             }
         },

@@ -1,5 +1,8 @@
 package com.example.bairesessence.core.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,7 +51,7 @@ fun ResenaDialog(
         containerColor = BESurface,
         title = {
             Column {
-                Text("Calificá tu experiencia", style = MaterialTheme.typography.titleLarge,
+                Text(stringResource(R.string.califica_tu_experiencia), style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold, color = BETextPrimary)
                 Text(servicioTitle, style = MaterialTheme.typography.bodySmall, color = BETextSecond)
             }
@@ -61,7 +64,7 @@ fun ResenaDialog(
             } else if (yaRevisado) {
                 Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), color = BEPrimary.copy(0.08f)) {
                     Text(
-                        "Ya dejaste una reseña para esta reserva.",
+                        stringResource(R.string.resena_ya_enviada),
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = BEPrimaryDark
@@ -69,7 +72,7 @@ fun ResenaDialog(
                 }
             } else Column(modifier = Modifier.fillMaxWidth()) {
                 // Star picker
-                Text("Tu puntuación", style = MaterialTheme.typography.labelMedium,
+                Text(stringResource(R.string.tu_puntuacion), style = MaterialTheme.typography.labelMedium,
                     color = BETextSecond, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -94,7 +97,7 @@ fun ResenaDialog(
                 OutlinedTextField(
                     value = comentario,
                     onValueChange = { if (it.length <= 140) comentario = it },
-                    label = { Text("Contá tu experiencia (opcional)") },
+                    label = { Text(stringResource(R.string.conta_tu_experiencia)) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
                     minLines = 3,
@@ -120,15 +123,15 @@ fun ResenaDialog(
             if (!verificando && !yaRevisado) {
                 Button(
                     onClick = {
-                        if (rating == 0) { error = "Elegí una puntuación."; return@Button }
-                        if (user == null) { error = "Necesitás sesión activa."; return@Button }
+                        if (rating == 0) { error = texto(R.string.elegi_una_puntuacion); return@Button }
+                        if (user == null) { error = texto(R.string.necesitas_sesion_activa); return@Button }
                         enviando = true
                         scope.launch {
                             runCatching {
                                 FirestoreRepository.addResena(
                                     userId = user.uid,
                                     userEmail = user.email ?: "",
-                                    userName = user.displayName ?: user.email?.substringBefore("@") ?: "Usuario",
+                                    userName = user.displayName ?: user.email?.substringBefore("@") ?: texto(R.string.usuario),
                                     reservaId = reservaId,
                                     servicioId = servicioId,
                                     servicioTitle = servicioTitle,
@@ -136,7 +139,7 @@ fun ResenaDialog(
                                     texto = comentario.trim()
                                 )
                             }.onSuccess { onSuccess() }
-                             .onFailure { enviando = false; error = "Error al enviar. Intentá de nuevo." }
+                             .onFailure { enviando = false; error = texto(R.string.error_al_enviar_intenta_de_nuevo) }
                         }
                     },
                     enabled = !enviando,
@@ -145,17 +148,17 @@ fun ResenaDialog(
                 ) {
                     if (enviando) CircularProgressIndicator(color = Color.White,
                         modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Text("Enviar reseña", color = Color.White, fontWeight = FontWeight.Bold)
+                    else Text(stringResource(R.string.enviar_resena), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             } else if (yaRevisado) {
                 Button(onClick = onDismiss, shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)) {
-                    Text("Cerrar", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.cerrar), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = BETextSecond) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar), color = BETextSecond) }
         }
     )
 }

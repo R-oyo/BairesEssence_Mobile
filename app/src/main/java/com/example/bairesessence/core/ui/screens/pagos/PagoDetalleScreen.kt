@@ -1,5 +1,8 @@
 package com.example.bairesessence.core.ui.screens.pagos
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
@@ -70,9 +73,9 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
             error = null
             try {
                 val user = FirebaseAuth.getInstance().currentUser
-                    ?: throw Exception("Sesión no activa.")
+                    ?: throw Exception(texto(R.string.sesion_no_activa))
                 val idToken = user.getIdToken(false).await().token
-                    ?: throw Exception("No se pudo obtener el token.")
+                    ?: throw Exception(texto(R.string.no_se_pudo_obtener_el_token))
 
                 val urlPago = withContext(Dispatchers.IO) {
                     val conn = URL("$BACKEND_URL/$ruta").openConnection() as HttpURLConnection
@@ -89,7 +92,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                     if (code != 200) {
                         // El backend explica el motivo en "error" (reserva ajena, no confirmada, etc.)
                         val motivo = runCatching { JSONObject(body).getString("error") }.getOrNull()
-                        throw Exception(motivo ?: "Error $code al conectar con el sistema de pagos.")
+                        throw Exception(motivo ?: texto(R.string.error_pagos_codigo, code))
                     }
                     JSONObject(body).getString(campoUrl)
                 }
@@ -99,7 +102,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                     .build()
                     .launchUrl(context, Uri.parse(urlPago))
             } catch (e: Exception) {
-                error = e.message ?: "Error al conectar con el sistema de pagos."
+                error = e.message ?: texto(R.string.error_al_conectar_con_el_sistema)
             } finally {
                 procesando = false
             }
@@ -111,7 +114,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
             TopAppBar(
                 title = {
                     Text(
-                        "Confirmar pago",
+                        stringResource(R.string.confirmar_pago),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
@@ -160,7 +163,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            "Resumen de la reserva",
+                            stringResource(R.string.resumen_de_la_reserva),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = BETextPrimary
@@ -170,19 +173,19 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                         val checkin  = reserva?.get("checkin")  as? String
                         val checkout = reserva?.get("checkout") as? String
                         if (!checkin.isNullOrBlank() && !checkout.isNullOrBlank()) {
-                            InfoRow(label = "Período", value = "$checkin → $checkout")
+                            InfoRow(label = stringResource(R.string.periodo), value = "$checkin → $checkout")
                             Spacer(Modifier.height(6.dp))
                         }
 
                         val email = reserva?.get("email") as? String
                         if (!email.isNullOrBlank()) {
-                            InfoRow(label = "Email", value = email)
+                            InfoRow(label = stringResource(R.string.email), value = email)
                         }
 
                         if (!servicios.isNullOrEmpty()) {
                             HorizontalDivider(color = BEBorder, modifier = Modifier.padding(vertical = 10.dp))
                             Text(
-                                "Experiencias incluidas",
+                                stringResource(R.string.experiencias_incluidas),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = BETextMuted
                             )
@@ -194,7 +197,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        "· ${s["title"] ?: "Experiencia"}",
+                                        "· ${s["title"] ?: stringResource(R.string.experiencia)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = BETextSecond,
                                         modifier = Modifier.weight(1f)
@@ -217,7 +220,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "Total a pagar",
+                                    stringResource(R.string.total_a_pagar),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -246,13 +249,13 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                             Icon(Icons.Default.HourglassEmpty, contentDescription = null, tint = BEWarning, modifier = Modifier.size(20.dp))
                             Column {
                                 Text(
-                                    "Reserva pendiente de confirmación",
+                                    stringResource(R.string.reserva_pendiente_de_confirmacion),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = BEWarning
                                 )
                                 Text(
-                                    "El pago se habilitará cuando la reserva sea confirmada.",
+                                    stringResource(R.string.el_pago_se_habilitara_cuando_la),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = BETextMuted
                                 )
@@ -289,10 +292,10 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                                 strokeWidth = 2.dp
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text("Iniciando pago...", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.iniciando_pago), color = Color.White, fontWeight = FontWeight.Bold)
                         } else {
                             Text(
-                                "Pagar con MercadoPago",
+                                stringResource(R.string.pagar_con_mercadopago),
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyLarge
@@ -311,7 +314,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF003087))
                     ) {
                         Text(
-                            "Pagar con PayPal",
+                            stringResource(R.string.pagar_con_paypal),
                             color = Color(0xFF003087),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.bodyLarge
@@ -319,8 +322,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                     }
 
                     Text(
-                        "Serás redirigido al checkout seguro de MercadoPago o PayPal. " +
-                        "Tu reserva se actualizará automáticamente al completar el pago.",
+                        stringResource(R.string.cargo_pagos),
                         style = MaterialTheme.typography.bodySmall,
                         color = BETextMuted
                     )
@@ -353,13 +355,13 @@ private fun PagoExitosoContent(modifier: Modifier = Modifier, onVerReservas: () 
                 modifier = Modifier.size(80.dp)
             )
             Text(
-                "¡Pago confirmado!",
+                stringResource(R.string.pago_confirmado),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = BETextPrimary
             )
             Text(
-                "Tu reserva fue pagada exitosamente.",
+                stringResource(R.string.tu_reserva_fue_pagada_exitosamente),
                 style = MaterialTheme.typography.bodyMedium,
                 color = BETextSecond
             )
@@ -369,7 +371,7 @@ private fun PagoExitosoContent(modifier: Modifier = Modifier, onVerReservas: () 
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
             ) {
-                Text("Ver mis reservas", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.ver_mis_reservas), color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
     }

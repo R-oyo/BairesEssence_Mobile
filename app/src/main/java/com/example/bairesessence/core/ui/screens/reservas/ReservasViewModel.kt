@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.reservas
 
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bairesessence.data.firebase.FirestoreRepository
@@ -56,7 +58,7 @@ class ReservasViewModel : ViewModel() {
                         } else r
                     }
                 }
-            }.onFailure { _mutacionError.value = "No se pudieron actualizar los pasajeros. Intentá de nuevo." }
+            }.onFailure { _mutacionError.value = texto(R.string.no_se_pudieron_actualizar_los_pasajeros) }
         }
     }
 
@@ -70,7 +72,7 @@ class ReservasViewModel : ViewModel() {
                         }
                     }
                 }
-                .onFailure { _mutacionError.value = "No se pudo cancelar la reserva. Intentá de nuevo." }
+                .onFailure { _mutacionError.value = texto(R.string.no_se_pudo_cancelar_la_reserva) }
         }
     }
 
@@ -84,7 +86,7 @@ class ReservasViewModel : ViewModel() {
                         }
                     }
                 }
-                .onFailure { _mutacionError.value = "No se pudieron guardar los pasajeros. Intentá de nuevo." }
+                .onFailure { _mutacionError.value = texto(R.string.no_se_pudieron_guardar_los_pasajeros) }
         }
     }
 
@@ -101,7 +103,7 @@ class ReservasViewModel : ViewModel() {
                         }
                     }
                 }
-                .onFailure { _mutacionError.value = "No se pudo confirmar la reserva. Intentá de nuevo." }
+                .onFailure { _mutacionError.value = texto(R.string.no_se_pudo_confirmar_la_reserva) }
         }
     }
 
@@ -117,7 +119,7 @@ class ReservasViewModel : ViewModel() {
                         }
                     }
                 }
-                .onFailure { _mutacionError.value = "No se pudieron actualizar las fechas. Intentá de nuevo." }
+                .onFailure { _mutacionError.value = texto(R.string.no_se_pudieron_actualizar_las_fechas) }
         }
     }
 }

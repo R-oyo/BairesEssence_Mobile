@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -73,7 +75,7 @@ fun ServicioCard(
             // Hero image
             SubcomposeAsyncImage(
                 model = servicio.image.ifBlank { null },
-                contentDescription = servicio.title,
+                contentDescription = servicio.titulo(stringResource(R.string.codigo_idioma)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(180.dp)
@@ -114,7 +116,7 @@ fun ServicioCard(
                     ) {
                         Icon(
                             imageVector = if (esFavorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = if (esFavorito) "Quitar favorito" else "Agregar a favoritos",
+                            contentDescription = if (esFavorito) stringResource(R.string.quitar_favorito) else stringResource(R.string.agregar_a_favoritos),
                             tint = if (esFavorito) BEError else BETextMuted,
                             modifier = Modifier.size(18.dp)
                         )
@@ -130,7 +132,7 @@ fun ServicioCard(
                     color = BEPrimary
                 ) {
                     Text(
-                        "En carrito",
+                        stringResource(R.string.en_carrito),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
@@ -143,7 +145,7 @@ fun ServicioCard(
         Column(modifier = Modifier.padding(12.dp)) {
             // Title
             Text(
-                servicio.title,
+                servicio.titulo(stringResource(R.string.codigo_idioma)),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -204,7 +206,7 @@ fun ServicioCard(
                 if (servicio.tienePrecio) {
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            "Desde",
+                            stringResource(R.string.desde),
                             style = MaterialTheme.typography.labelSmall,
                             color = BETextMuted,
                             fontSize = 10.sp
@@ -255,7 +257,7 @@ private fun ImagePlaceholder(categoria: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(36.dp))
             Spacer(Modifier.height(4.dp))
-            Text("Sin imagen", style = MaterialTheme.typography.labelSmall, color = BETextMuted)
+            Text(stringResource(R.string.sin_imagen), style = MaterialTheme.typography.labelSmall, color = BETextMuted)
         }
     }
 }

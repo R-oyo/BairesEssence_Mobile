@@ -48,6 +48,9 @@ object FirestoreRepository {
                 companyId   = d["companyId"]   as? String ?: "",
                 cupoMaximo  = (d["cupoMaximo"] as? Number)?.toInt(),
                 cupoActual  = (d["cupoActual"] as? Number)?.toInt(),
+                title_en       = d["title_en"]       as? String ?: "",
+                description_en = d["description_en"] as? String ?: "",
+                incluye_en     = d["incluye_en"]     as? String ?: "",
                 rating      = (d["rating"] as? Number)?.toDouble() ?: 4.5
             )
         }
@@ -301,6 +304,15 @@ object FirestoreRepository {
     // completa de pasajeros nombrados (titular en el índice 0 + acompañantes).
     suspend fun actualizarListaPasajeros(reservaId: String, pasajeros: List<Map<String, Any>>) {
         db.collection("reservas").document(reservaId).update("pasajeros", pasajeros).await()
+    }
+
+    // ── Idioma preferido (RF-02), el mismo campo que usa la web ──
+    suspend fun fetchIdioma(userId: String): String? =
+        db.collection("users").document(userId).get().await().getString("idioma")
+
+    suspend fun guardarIdioma(userId: String, idioma: String) {
+        db.collection("users").document(userId)
+            .set(mapOf("idioma" to idioma), com.google.firebase.firestore.SetOptions.merge()).await()
     }
 
     // ── Familia ────────────────────────────────────────────

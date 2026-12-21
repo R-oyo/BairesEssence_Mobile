@@ -1,5 +1,7 @@
 package com.example.bairesessence.data.model
 
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import com.google.firebase.Timestamp
 
 data class Servicio(
@@ -28,9 +30,18 @@ data class Servicio(
     val companyId: String = "",
     val cupoMaximo: Int? = null, // null: sin límite
     val cupoActual: Int? = null,
+    // Traducciones que carga la web al guardar el servicio (mismos nombres en Firestore)
+    @Suppress("PropertyName") val title_en: String = "",
+    @Suppress("PropertyName") val description_en: String = "",
+    @Suppress("PropertyName") val incluye_en: String = "",
     val rating: Double = 4.5,
     val timestamp: Timestamp? = null
 ) {
+    // Texto en el idioma de la app; sin traducción queda el español
+    fun titulo(idioma: String) = title_en.takeIf { idioma == "en" && it.isNotBlank() } ?: title
+    fun descripcion(idioma: String) = description_en.takeIf { idioma == "en" && it.isNotBlank() } ?: description
+    fun queIncluye(idioma: String) = incluye_en.takeIf { idioma == "en" && it.isNotBlank() } ?: incluye
+
     val galeria: List<String> get() =
         imagenes.ifEmpty { listOf(image) }.filter { it.isNotBlank() }.distinct()
     fun creditoDe(url: String): String? =
@@ -39,7 +50,7 @@ data class Servicio(
     val tieneMapa: Boolean get() = lat != 0.0 && lng != 0.0
     val tienePrecio: Boolean get() = precio > 0.0
     val precioFormateado: String get() =
-        if (tienePrecio) "$${"%,.0f".format(precio).replace(",", ".")}" else "A consultar"
+        if (tienePrecio) "$${"%,.0f".format(precio).replace(",", ".")}" else texto(R.string.precio_consultar)
     val fechaDesde: String? get() = from?.toDate()?.let {
         java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.Builder().setLanguage("es").setRegion("AR").build()).format(it)
     }

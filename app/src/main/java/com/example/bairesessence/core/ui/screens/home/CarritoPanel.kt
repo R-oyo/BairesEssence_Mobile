@@ -1,5 +1,8 @@
 package com.example.bairesessence.core.ui.screens.home
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,13 +44,13 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
         title = {
             if (paso == 0) {
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("Mi carrito", style = MaterialTheme.typography.titleLarge,
+                    Text(stringResource(R.string.mi_carrito), style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold, color = BETextPrimary)
                     if (state.items.isNotEmpty())
-                        TextButton(onClick = { carritoVm.limpiar() }) { Text("Vaciar", color = BEError) }
+                        TextButton(onClick = { carritoVm.limpiar() }) { Text(stringResource(R.string.vaciar), color = BEError) }
                 }
             } else {
-                Text("Grupo de viaje", style = MaterialTheme.typography.titleLarge,
+                Text(stringResource(R.string.grupo_de_viaje), style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold, color = BETextPrimary)
             }
         },
@@ -59,7 +62,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.Default.Luggage, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
-                                Text("Tu carrito está vacío", color = BETextSecond,
+                                Text(stringResource(R.string.tu_carrito_esta_vacio), color = BETextSecond,
                                     style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -100,7 +103,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                         }
                                         IconButton(onClick = { carritoVm.quitarItem(item.servicioId) },
                                             modifier = Modifier.size(28.dp)) {
-                                            Icon(Icons.Default.Close, contentDescription = "Quitar del carrito", tint = BEError, modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.quitar_del_carrito), tint = BEError, modifier = Modifier.size(16.dp))
                                         }
                                     }
                                 }
@@ -110,7 +113,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                         HorizontalDivider(color = BEBorder)
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Total estimado", style = MaterialTheme.typography.titleSmall,
+                            Text(stringResource(R.string.total_estimado), style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold, color = BETextPrimary)
                             Text("${"$"}${"%,.0f".format(carritoVm.total).replace(",", ".")}",
                                 style = MaterialTheme.typography.titleSmall,
@@ -128,18 +131,18 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             modifier = Modifier.fillMaxWidth()) {
                             RadioButton(selected = viajaSolo, onClick = { viajaSolo = true },
                                 colors = RadioButtonDefaults.colors(selectedColor = BEPrimary))
-                            Text("Viajo solo/a", style = MaterialTheme.typography.bodyMedium, color = BETextPrimary)
+                            Text(stringResource(R.string.viajo_solo_a), style = MaterialTheme.typography.bodyMedium, color = BETextPrimary)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()) {
                             RadioButton(selected = !viajaSolo, onClick = { viajaSolo = false },
                                 colors = RadioButtonDefaults.colors(selectedColor = BEPrimary))
-                            Text("Viajo con acompañantes", style = MaterialTheme.typography.bodyMedium, color = BETextPrimary)
+                            Text(stringResource(R.string.viajo_con_acompanantes), style = MaterialTheme.typography.bodyMedium, color = BETextPrimary)
                         }
                         if (!viajaSolo) {
                             HorizontalDivider(color = BEBorder)
                             compNombres.forEachIndexed { i, nombre ->
-                                Text("Acompañante ${i + 1}",
+                                Text(stringResource(R.string.acompanante_n, i + 1),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = BETextMuted, fontWeight = FontWeight.SemiBold)
                                 OutlinedTextField(
@@ -147,7 +150,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                     onValueChange = { v ->
                                         compNombres = compNombres.toMutableList().also { it[i] = v }
                                     },
-                                    label = { Text("Nombre completo") }, singleLine = true,
+                                    label = { Text(stringResource(R.string.nombre_completo)) }, singleLine = true,
                                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
@@ -157,7 +160,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                     onValueChange = { v ->
                                         compDnis = compDnis.toMutableList().also { it[i] = v }
                                     },
-                                    label = { Text("DNI / Pasaporte") }, singleLine = true,
+                                    label = { Text(stringResource(R.string.dni_pasaporte)) }, singleLine = true,
                                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
@@ -169,18 +172,18 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                             compDnis    = compDnis.toMutableList().also { it.removeAt(i) }
                                         },
                                         colors = ButtonDefaults.textButtonColors(contentColor = BEError)
-                                    ) { Text("Quitar", style = MaterialTheme.typography.bodySmall) }
+                                    ) { Text(stringResource(R.string.quitar), style = MaterialTheme.typography.bodySmall) }
                                 }
                             }
                             TextButton(
                                 onClick = { compNombres = compNombres + ""; compDnis = compDnis + "" },
                                 colors = ButtonDefaults.textButtonColors(contentColor = BEPrimary)
-                            ) { Text("+ Agregar otro acompañante") }
+                            ) { Text(stringResource(R.string.agregar_otro_acompanante)) }
                         }
                         OutlinedTextField(
                             value = comentario,
                             onValueChange = { if (it.length <= 500) comentario = it },
-                            label = { Text("Comentario (opcional)") },
+                            label = { Text(stringResource(R.string.comentario_opcional)) },
                             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                             maxLines = 3,
                             colors = OutlinedTextFieldDefaults.colors(
@@ -199,14 +202,14 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                     Button(
                         onClick = {
                             when {
-                                user == null -> error = "Iniciá sesión para continuar."
-                                state.checkin.isBlank() -> error = "Agregá las fechas de viaje antes de continuar."
+                                user == null -> error = texto(R.string.error_inicia_sesion)
+                                state.checkin.isBlank() -> error = texto(R.string.agrega_las_fechas_de_viaje_antes)
                                 else -> { error = null; paso = 1 }
                             }
                         },
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-                    ) { Text("Continuar", color = Color.White, fontWeight = FontWeight.Bold) }
+                    ) { Text(stringResource(R.string.continuar), color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             } else {
                 Button(
@@ -222,14 +225,14 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                     user!!.uid, state.items.map { it.servicioId }
                                 )
                             } catch (e: Exception) {
-                                error = "No se pudo completar la reserva. Revisá tu conexión e intentá de nuevo."
+                                error = texto(R.string.no_se_pudo_completar_la_reserva)
                                 guardando = false
                                 return@launch
                             }
                             if (yaReservados.isNotEmpty()) {
                                 val nombres = state.items.filter { it.servicioId in yaReservados }
                                     .joinToString(", ") { it.title }
-                                error = "Ya tenés una reserva activa para: $nombres. Cancelala o esperá a que termine antes de reservarla de nuevo."
+                                error = texto(R.string.ya_reservado, nombres)
                                 guardando = false
                                 return@launch
                             }
@@ -254,12 +257,12 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                 if (id != null) {
                                     carritoVm.reservaHecha(); onClose()
                                     navController.navigate(Screen.ReservaExitosa.route)
-                                } else error = "Error al confirmar. Intentá de nuevo."
+                                } else error = texto(R.string.error_al_confirmar_intenta_de_nuevo)
                             }.onFailure { e ->
                                 guardando = false
                                 error = if (e is CupoInsuficienteException)
-                                    "No hay suficiente cupo disponible para \"${e.titulo}\"."
-                                else "No se pudo completar la reserva. Revisá tu conexión e intentá de nuevo."
+                                    texto(R.string.sin_cupo_para, e.titulo)
+                                else texto(R.string.no_se_pudo_completar_la_reserva)
                             }
                         }
                     },
@@ -269,15 +272,15 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                 ) {
                     if (guardando) CircularProgressIndicator(color = Color.White,
                         modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Confirmar reserva", color = Color.White, fontWeight = FontWeight.Bold)
+                    else Text(stringResource(R.string.confirmar_reserva), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             if (paso == 0) {
-                TextButton(onClick = onClose) { Text("Cerrar", color = BETextSecond) }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.cerrar), color = BETextSecond) }
             } else {
-                TextButton(onClick = { paso = 0; error = null }) { Text("Volver", color = BETextSecond) }
+                TextButton(onClick = { paso = 0; error = null }) { Text(stringResource(R.string.volver), color = BETextSecond) }
             }
         }
     )

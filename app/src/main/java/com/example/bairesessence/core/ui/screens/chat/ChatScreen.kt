@@ -1,5 +1,8 @@
 package com.example.bairesessence.core.ui.screens.chat
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -72,7 +75,7 @@ fun ChatScreen(navController: NavController, reservaId: String) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Chat con equipo", fontWeight = FontWeight.SemiBold, color = Color.White) },
+                title = { Text(stringResource(R.string.chat_con_equipo), fontWeight = FontWeight.SemiBold, color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White)
@@ -97,9 +100,9 @@ fun ChatScreen(navController: NavController, reservaId: String) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
-                                Text("Todavía no hay mensajes",
+                                Text(stringResource(R.string.todavia_no_hay_mensajes),
                                     style = MaterialTheme.typography.bodyMedium, color = BETextMuted)
-                                Text("Escribí tu consulta y el equipo te responderá.",
+                                Text(stringResource(R.string.escribi_tu_consulta_y_el_equipo),
                                     style = MaterialTheme.typography.bodySmall, color = BETextMuted)
                             }
                         }
@@ -110,7 +113,7 @@ fun ChatScreen(navController: NavController, reservaId: String) {
                         // (cada chat tiene un turista y un seller, nunca más de uno de cada).
                         val esMio = msg["autorRol"] == "usuario"
                         val msgTexto = msg["texto"] as? String ?: ""
-                        val autorNombre = msg["autorNombre"] as? String ?: "Equipo"
+                        val autorNombre = msg["autorNombre"] as? String ?: stringResource(R.string.equipo)
                         val ts = msg["timestamp"] as? com.google.firebase.Timestamp
                         val hora = ts?.toDate()?.let {
                             SimpleDateFormat("HH:mm", Locale.getDefault()).format(it)
@@ -172,7 +175,7 @@ fun ChatScreen(navController: NavController, reservaId: String) {
                     OutlinedTextField(
                         value = texto,
                         onValueChange = { texto = it },
-                        placeholder = { Text("Escribí un mensaje...", color = BETextMuted) },
+                        placeholder = { Text(stringResource(R.string.escribi_un_mensaje), color = BETextMuted) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(24.dp),
                         singleLine = true,
@@ -199,7 +202,7 @@ fun ChatScreen(navController: NavController, reservaId: String) {
                                     )
                                 }.onFailure {
                                     texto = temp
-                                    errorEnvio = "No se pudo enviar el mensaje. Intentá de nuevo."
+                                    errorEnvio = texto(R.string.no_se_pudo_enviar_el_mensaje)
                                 }
                                 enviando = false
                             }
@@ -209,7 +212,7 @@ fun ChatScreen(navController: NavController, reservaId: String) {
                             .size(48.dp)
                             .background(if (texto.isNotBlank()) BEPrimary else BEBorder, CircleShape)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, "Enviar", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.enviar), tint = Color.White)
                     }
                 }
             }

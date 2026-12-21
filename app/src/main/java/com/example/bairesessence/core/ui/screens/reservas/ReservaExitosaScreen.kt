@@ -1,5 +1,8 @@
 package com.example.bairesessence.core.ui.screens.reservas
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.example.bairesessence.R
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -35,18 +38,17 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                 Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(48.dp))
             }
             Spacer(Modifier.height(24.dp))
-            Text("¡Recibimos tu reserva!", style = MaterialTheme.typography.headlineMedium,
+            Text(stringResource(R.string.recibimos_tu_reserva), style = MaterialTheme.typography.headlineMedium,
                 color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
-            Text("Quedó pendiente. En Mis Reservas completá los pasajeros y confirmá tu parte para que el guía la apruebe.",
+            Text(stringResource(R.string.quedo_pendiente_en_mis_reservas_completa),
                 style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(0.6f), textAlign = TextAlign.Center)
             // CP9: WhatsApp al guía con los datos de la reserva ya escritos
             resumen?.items?.forEach { item ->
-                val personas = if (item.personas == 1) "1 persona" else "${item.personas} personas"
+                val personas = pluralStringResource(R.plurals.n_personas, item.personas, item.personas)
                 val link = linkWhatsapp(
                     item.whatsapp,
-                    "Hola, acabo de reservar \"${item.title}\" en Baires Essence para $personas " +
-                        "(${resumen.checkin} → ${resumen.checkout})."
+                    stringResource(R.string.reserva_wa_mensaje, item.title, personas, resumen.checkin, resumen.checkout)
                 ) ?: return@forEach
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(
@@ -58,7 +60,7 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF25D366)),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF25D366).copy(0.5f))
-                ) { Text("WhatsApp · ${item.title}", maxLines = 1) }
+                ) { Text(stringResource(R.string.whatsapp_con, item.title), maxLines = 1) }
             }
             Spacer(Modifier.height(40.dp))
             Button(
@@ -66,7 +68,7 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-            ) { Text("Ver mis reservas", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.ver_mis_reservas), color = Color.White, fontWeight = FontWeight.Bold) }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
                 onClick = { navController.navigate(Screen.Home.route) { popUpTo(Screen.Home.route) { inclusive = true } } },
@@ -74,7 +76,7 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(0.6f))
-            ) { Text("Explorar más experiencias") }
+            ) { Text(stringResource(R.string.explorar_mas_experiencias)) }
         }
     }
 }

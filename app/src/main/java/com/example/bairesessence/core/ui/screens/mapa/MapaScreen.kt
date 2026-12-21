@@ -1,5 +1,7 @@
 package com.example.bairesessence.core.ui.screens.mapa
 
+import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,11 +41,11 @@ fun MapaScreen(navController: NavController, filter: String = "all") {
     }
 
     val titulo = when {
-        filter == "all"               -> "Experiencias en el mapa"
-        filter == "favoritos"         -> "Mis favoritos"
-        filter.startsWith("reserva:") -> "Experiencias reservadas"
-        filter == "itinerario"        -> "Ruta del día"
-        else                          -> "Mapa"
+        filter == "all"               -> stringResource(R.string.experiencias_en_el_mapa)
+        filter == "favoritos"         -> stringResource(R.string.mis_favoritos)
+        filter.startsWith("reserva:") -> stringResource(R.string.experiencias_reservadas)
+        filter == "itinerario"        -> stringResource(R.string.ruta_del_dia)
+        else                          -> stringResource(R.string.mapa)
     }
 
     LaunchedEffect(filter) {
@@ -92,7 +94,7 @@ fun MapaScreen(navController: NavController, filter: String = "all") {
                     servicios.forEach { servicio ->
                         Marker(
                             state = MarkerState(position = LatLng(servicio.lat, servicio.lng)),
-                            title = servicio.title,
+                            title = servicio.titulo(stringResource(R.string.codigo_idioma)),
                             snippet = servicio.precioFormateado,
                             onClick = { _ ->
                                 seleccionado = servicio
@@ -118,7 +120,7 @@ fun MapaScreen(navController: NavController, filter: String = "all") {
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "No hay experiencias con ubicación para mostrar",
+                                stringResource(R.string.no_hay_experiencias_con_ubicacion_para),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = BETextMuted
                             )
@@ -141,7 +143,7 @@ fun MapaScreen(navController: NavController, filter: String = "all") {
                     .padding(bottom = 16.dp)
             ) {
                 Text(
-                    s.title,
+                    s.titulo(stringResource(R.string.codigo_idioma)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = BETextPrimary
@@ -169,7 +171,7 @@ fun MapaScreen(navController: NavController, filter: String = "all") {
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
                 ) {
-                    Text("Ver detalle", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ver_detalle), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }

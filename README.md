@@ -51,6 +51,10 @@ Las reglas de Firestore (`firestore.rules`) están duplicadas en ambos repos y h
 - MercadoPago Checkout Pro y PayPal, abiertos en Chrome Custom Tabs
 - Backend en Firebase Cloud Functions con webhooks que actualizan el estado de la reserva
 
+**Idiomas**
+- Español e inglés (`res/values` y `res/values-en`). Sigue el idioma del teléfono y se puede cambiar desde el perfil; la elección se guarda en `users/{uid}.idioma`, el mismo campo que usa la web
+- Las experiencias se muestran en inglés con las traducciones que carga la web (`title_en`, `description_en`, `incluye_en`)
+
 **Autenticación**
 - Email/contraseña y Google Sign-In (Credential Manager)
 - Si la sesión expira, un listener de Firebase Auth redirige al landing
