@@ -37,6 +37,7 @@ y **Secret**.
 firebase functions:secrets:set MP_ACCESS_TOKEN
 firebase functions:secrets:set PAYPAL_CLIENT_ID
 firebase functions:secrets:set PAYPAL_CLIENT_SECRET
+firebase functions:secrets:set EMAILJS_PRIVATE_KEY
 ```
 Pegá cada valor cuando lo pida. (Se guardan en Google Secret Manager.)
 
@@ -46,6 +47,19 @@ PayPal arranca en **sandbox**. Para pasar a producción, creá `functions/.env`:
 PAYPAL_SANDBOX=false
 ```
 `APP_DOMAIN` y `MP_WEBHOOK_URL` ya tienen defaults correctos.
+
+**Emails de reserva (EmailJS).** Sin estas variables no se manda ningún email:
+```
+EMAILJS_SERVICE_ID=service_xxx
+EMAILJS_PUBLIC_KEY=xxx
+EMAILJS_TEMPLATE_ID=template_xxx         # confirmación al turista
+EMAILJS_TEMPLATE_AVISO_ID=template_yyy   # aviso al seller y al admin
+ADMIN_EMAIL=admin@ejemplo.com
+```
+En los dos templates, el destinatario es `{{email}}`. Variables disponibles:
+`fullname`, `checkin`, `checkout` y `servicios`; el de aviso suma
+`emailTurista`, `personas` y `comentario`. El seller lo recibe en el email de su
+empresa (`companies`). `EMAILJS_PRIVATE_KEY` está en EmailJS → *Account*.
 
 ### 5. Deploy
 ```bash

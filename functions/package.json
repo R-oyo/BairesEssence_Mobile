@@ -6,7 +6,7 @@
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
     "test": "node --test",
-    "test:emulador": "firebase emulators:exec --only firestore --project demo-baires \"node --test pagada.emulador.js\""
+    "test:emulador": "firebase emulators:exec --only firestore --project demo-baires \"node --test --test-concurrency=1 pagada.emulador.js cupos.emulador.js\""
   },
   "engines": { "node": "22" },
   "main": "index.js",

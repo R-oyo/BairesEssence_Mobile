@@ -144,12 +144,13 @@ pendiente → confirmada_usuario → confirmada → pagada → finalizada
 
 ## Backend (Cloud Functions)
 
-El código está en `functions/`. Hay dos funciones:
+El código está en `functions/`. Hay tres funciones:
 
 | Función | Tipo | Descripción |
 |---|---|---|
 | `api` | HTTP (Express) | Expone las rutas de pago, detalladas abajo |
-| `onReservaCreada` | Trigger de Firestore | Envía el email de confirmación al crearse una reserva |
+| `onReservaCreada` | Trigger de Firestore | Al crearse una reserva, envía la confirmación al turista y el aviso al seller y al admin |
+| `onReservaCambiada` | Trigger de Firestore | Devuelve el cupo si la reserva se cancela o se borra, y lo ajusta si cambia la cantidad de personas |
 
 | Ruta de `api` | Descripción |
 |---|---|

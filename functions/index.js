@@ -1,11 +1,13 @@
 const { onRequest } = require("firebase-functions/v2/https");
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const express = require("express");
 const axios = require("axios");
 const { calcularCobro } = require("./cobro");
 const { marcarPagada: marcarPagadaEn } = require("./pagada");
+const { ajustarCupos } = require("./cupos");
+const { destinatariosAviso } = require("./avisos");
 
 // En Cloud Functions las credenciales de Admin salen del service account
 // del entorno (Application Default Credentials); no hace falta cargar un JSON.
@@ -34,10 +36,13 @@ const PAYPAL_WEBHOOK_ID = defineString("PAYPAL_WEBHOOK_ID", { default: "" });
 const API_BASE_URL = defineString("API_BASE_URL", { default: "https://baires-essence.web.app" });
 
 // EmailJS: vacíos por defecto -> onReservaCreada no manda nada hasta que
-// se configuren (ver instrucciones de deploy al final del archivo).
+// se configuren (ver README.md).
 const EMAILJS_SERVICE_ID = defineString("EMAILJS_SERVICE_ID", { default: "" });
 const EMAILJS_TEMPLATE_ID = defineString("EMAILJS_TEMPLATE_ID", { default: "" });
 const EMAILJS_PUBLIC_KEY = defineString("EMAILJS_PUBLIC_KEY", { default: "" });
+// Template del aviso al seller y al admin; vacío -> no se manda el aviso.
+const EMAILJS_TEMPLATE_AVISO_ID = defineString("EMAILJS_TEMPLATE_AVISO_ID", { default: "" });
+const ADMIN_EMAIL = defineString("ADMIN_EMAIL", { default: "" });
 
 const app = express();
 app.use(express.json());
@@ -145,9 +150,11 @@ app.post("/webhook/mercadopago", async (req, res) => {
       `https://api.mercadopago.com/v1/payments/${encodeURIComponent(data.id)}`,
       { headers: { Authorization: `Bearer ${MP_ACCESS_TOKEN.value()}` } }
     );
-    const { status: mpStatus, external_reference: reservaId } = payRes.data;
+    const { status: mpStatus, external_reference: reservaId, transaction_amount: monto } = payRes.data;
     if (reservaId && mpStatus === "approved") {
-      await marcarPagada(reservaId, { mpPaymentId: String(data.id), mpStatus });
+      await marcarPagada(reservaId, {
+        pagoId: String(data.id), metodoPago: "mercadopago", montoPagado: Number(monto), mpStatus,
+      });
     }
   } catch (err) {
     // 500 para que Mercado Pago reintente: si no, el pago se pierde
@@ -271,7 +278,9 @@ app.post("/paypalWebhook", async (req, res) => {
   const reservaId = resource?.custom_id;
   if (event_type === "PAYMENT.CAPTURE.COMPLETED" && reservaId) {
     try {
-      await marcarPagada(reservaId, { paypalCaptureId: resource.id ?? null });
+      await marcarPagada(reservaId, {
+        pagoId: resource.id ?? null, metodoPago: "paypal", montoPagado: Number(resource.amount?.value) || null,
+      });
     } catch (err) {
       console.error("PayPal webhook error:", err.message);
       return res.status(500).send("Error");
@@ -305,7 +314,10 @@ app.get("/paypalReturn", async (req, res) => {
     const unidad = capRes.data.purchase_units?.[0];
     const captura = unidad?.payments?.captures?.[0];
     if (capRes.data.status === "COMPLETED" && unidad?.reference_id) {
-      await marcarPagada(unidad.reference_id, { paypalCaptureId: captura?.id ?? null, paypalOrderId: orderId });
+      await marcarPagada(unidad.reference_id, {
+        pagoId: captura?.id ?? null, metodoPago: "paypal",
+        montoPagado: Number(captura?.amount?.value) || null, paypalOrderId: orderId,
+      });
     }
   } catch (err) {
     // ORDER_ALREADY_CAPTURED: el turista recargó la página; el pago ya está registrado
@@ -328,54 +340,76 @@ exports.api = onRequest(
   app
 );
 
-// ── Email de confirmación — dispara con cualquier reserva nueva, sin
-// importar si la creó la web o el móvil (antes cada plataforma tenía su
-// propia lógica de email del lado cliente y ninguna corría en
-// producción). Si faltan los parámetros EMAILJS_*, no hace nada: es
-// seguro deployar esto ya, no manda nada hasta que se configure.
+// Manda un email con EmailJS. "variables" son las del template.
+async function enviarEmail(templateId, variables) {
+  const privateKey = EMAILJS_PRIVATE_KEY.value();
+  await axios.post("https://api.emailjs.com/api/v1.0/email/send", {
+    service_id: EMAILJS_SERVICE_ID.value(),
+    template_id: templateId,
+    user_id: EMAILJS_PUBLIC_KEY.value(),
+    ...(privateKey && { accessToken: privateKey }),
+    template_params: variables,
+  });
+}
+
+// ── Emails de una reserva nueva (RF-03, CP10) — dispara con cualquier
+// reserva, sin importar si la creó la web o el móvil: confirmación al turista
+// y aviso a las empresas de las experiencias y al admin. Si faltan los
+// parámetros EMAILJS_* no manda nada: es seguro desplegarlo sin configurar.
 //
-// Para activarlo:
-//   firebase deploy --only functions \
-//     --set-env-vars EMAILJS_SERVICE_ID=service_xxx,EMAILJS_TEMPLATE_ID=template_xxx,EMAILJS_PUBLIC_KEY=xxx
-//   (si la cuenta de EmailJS tiene "API calls" en modo estricto, además:
-//    firebase functions:secrets:set EMAILJS_PRIVATE_KEY)
-//
-// El template de EmailJS debe aceptar: fullname, email, checkin,
-// checkout, servicios (títulos separados por coma).
+// Se configura en functions/.env (ver README.md). Los dos templates reciben
+// "email" (destinatario), fullname, checkin, checkout y servicios (títulos
+// separados por coma); el de aviso suma emailTurista, personas y comentario.
 exports.onReservaCreada = onDocumentCreated(
   { document: "reservas/{reservaId}", region: "us-central1", secrets: [EMAILJS_PRIVATE_KEY] },
   async (event) => {
-    const serviceId = EMAILJS_SERVICE_ID.value();
-    const templateId = EMAILJS_TEMPLATE_ID.value();
-    const publicKey = EMAILJS_PUBLIC_KEY.value();
-
-    if (!serviceId || !templateId || !publicKey) {
-      console.log("EmailJS no configurado — se omite el email de confirmación.");
+    if (!EMAILJS_SERVICE_ID.value() || !EMAILJS_PUBLIC_KEY.value()) {
+      console.log("EmailJS no configurado — se omiten los emails de la reserva.");
       return;
     }
-
     const reserva = event.data?.data();
-    if (!reserva?.email) return;
+    if (!reserva) return;
+    const { reservaId } = event.params;
 
-    const privateKey = EMAILJS_PRIVATE_KEY.value();
+    const variables = {
+      fullname: reserva.fullname || "",
+      checkin: reserva.checkin || "",
+      checkout: reserva.checkout || "",
+      servicios: (reserva.servicios || []).map((s) => s.title).filter(Boolean).join(", "),
+    };
 
-    try {
-      await axios.post("https://api.emailjs.com/api/v1.0/email/send", {
-        service_id: serviceId,
-        template_id: templateId,
-        user_id: publicKey,
-        ...(privateKey && { accessToken: privateKey }),
-        template_params: {
-          fullname: reserva.fullname || "",
-          email: reserva.email,
-          checkin: reserva.checkin || "",
-          checkout: reserva.checkout || "",
-          servicios: (reserva.servicios || []).map((s) => s.title).filter(Boolean).join(", "),
-        },
-      });
-      console.log(`Email de confirmación enviado para la reserva ${event.params.reservaId}`);
-    } catch (err) {
-      console.error("Error enviando email de confirmación:", err.response?.data || err.message);
+    const envios = [];
+    if (EMAILJS_TEMPLATE_ID.value() && reserva.email) {
+      envios.push(enviarEmail(EMAILJS_TEMPLATE_ID.value(), { ...variables, email: reserva.email }));
+    }
+    if (EMAILJS_TEMPLATE_AVISO_ID.value()) {
+      const ids = Array.isArray(reserva.companyIds) ? reserva.companyIds : [];
+      const empresas = ids.length
+        ? (await db.getAll(...ids.map((id) => db.collection("companies").doc(id)))).map((d) => d.data())
+        : [];
+      for (const email of destinatariosAviso(empresas, ADMIN_EMAIL.value())) {
+        envios.push(enviarEmail(EMAILJS_TEMPLATE_AVISO_ID.value(), {
+          ...variables,
+          email,
+          emailTurista: reserva.email || "",
+          personas: (reserva.servicios || []).reduce((n, s) => n + (Number(s.personas) || 1), 0),
+          comentario: reserva.comentario || "",
+        }));
+      }
+    }
+
+    // Que falle uno no frena a los demás
+    for (const r of await Promise.allSettled(envios)) {
+      if (r.status === "rejected") {
+        console.error(`Email de la reserva ${reservaId}:`, r.reason.response?.data || r.reason.message);
+      }
     }
   }
+);
+
+// ── Cupos: los devuelve al cancelar o borrar una reserva y los ajusta si
+// cambia la cantidad de personas (ver cupos.js).
+exports.onReservaCambiada = onDocumentWritten(
+  { document: "reservas/{reservaId}", region: "us-central1", retry: true },
+  (event) => ajustarCupos(db, event.id, event.data?.before?.data(), event.data?.after?.data())
 );
