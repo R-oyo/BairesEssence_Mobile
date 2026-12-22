@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -20,6 +21,7 @@ import androidx.navigation.NavHostController
 import com.example.bairesessence.R
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.theme.BEDark
+import com.example.bairesessence.core.ui.theme.BEPrimaryLight
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 
@@ -48,19 +50,19 @@ fun SplashScreen(navController: NavHostController) {
             verticalArrangement = Arrangement.Center
         ) {
             Image(
-                painter = painterResource(R.drawable.logo_baires),
+                painter = painterResource(R.drawable.logo_marca),
                 contentDescription = null,
+                colorFilter = ColorFilter.tint(BEPrimaryLight),
                 modifier = Modifier
                     .size(140.dp)
                     .alpha(alpha.value)
             )
             Spacer(Modifier.height(28.dp))
             Text(
-                "BAIRES ESSENCE",
-                style = MaterialTheme.typography.titleLarge,
+                "Baires Essence",
+                style = MaterialTheme.typography.headlineMedium,
                 color = Color.White.copy(alpha = alpha.value),
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 3.sp
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(6.dp))
             Text(

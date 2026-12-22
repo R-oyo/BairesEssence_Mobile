@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 private val BEColorScheme = lightColorScheme(
     primary            = BEPrimary,
     onPrimary          = Color.White,
-    primaryContainer   = Color(0xFFB7F5DC),
+    primaryContainer   = Color(0xFFD3F3E4),
     onPrimaryContainer = BEPrimaryDark,
     secondary          = BEDark,
     onSecondary        = Color.White,

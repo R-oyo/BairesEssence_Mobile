@@ -1,6 +1,7 @@
 package com.example.bairesessence.core.ui.screens.register
 
 import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.core.ui.components.Marca
 import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -128,14 +129,7 @@ fun RegisterScreenUI(
         ) {
             Spacer(Modifier.height(64.dp))
 
-            Surface(shape = RoundedCornerShape(8.dp), color = BEPrimary) {
-                Text(
-                    "BAIRES ESSENCE",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 2.sp
-                )
-            }
+            Marca()
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.crea_tu_cuenta), style = MaterialTheme.typography.headlineSmall,
                 color = Color.White, fontWeight = FontWeight.Bold)

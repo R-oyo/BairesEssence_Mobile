@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.example.bairesessence.R
+import com.example.bairesessence.core.ui.components.Marca
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.theme.*
 
@@ -57,20 +58,7 @@ fun LandingScreen(navController: NavHostController) {
         ) {
             Spacer(Modifier.height(72.dp))
 
-            // Brand badge
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = BEPrimary
-            ) {
-                Text(
-                    "BAIRES ESSENCE",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                )
-            }
+            Marca()
 
             Spacer(Modifier.height(20.dp))
 

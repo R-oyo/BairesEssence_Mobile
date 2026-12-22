@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.tasks.await
+import com.example.bairesessence.core.ui.components.Marca
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.components.BottomBar
 import com.example.bairesessence.core.ui.components.DateRangePickerDialog
@@ -170,12 +171,7 @@ fun CatalogoScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
-                                Text("Baires Essence", style = MaterialTheme.typography.titleMedium,
-                                    color = BEPrimaryLight, fontWeight = FontWeight.Bold)
-                                Text("Buenos Aires, Argentina",
-                                    style = MaterialTheme.typography.bodySmall, color = Color.White.copy(0.6f))
-                            }
+                            Marca(simbolo = 30.dp, estilo = MaterialTheme.typography.titleMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 IconButton(onClick = { navController.navigate(Screen.Mapa.route) }) {
                                     Icon(Icons.Default.Map, stringResource(R.string.mapa), tint = Color.White)

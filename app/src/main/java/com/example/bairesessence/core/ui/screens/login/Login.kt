@@ -1,6 +1,7 @@
 package com.example.bairesessence.core.ui.screens.login
 
 import androidx.compose.ui.res.stringResource
+import com.example.bairesessence.core.ui.components.Marca
 import com.example.bairesessence.core.idioma.texto
 import android.util.Log
 import androidx.compose.foundation.Image
@@ -201,15 +202,7 @@ fun LoginScreenUI(
         ) {
             Spacer(Modifier.height(80.dp))
 
-            // Brand
-            Surface(shape = RoundedCornerShape(8.dp), color = BEPrimary) {
-                Text(
-                    "BAIRES ESSENCE",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 2.sp
-                )
-            }
+            Marca()
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.bienvenido_de_vuelta), style = MaterialTheme.typography.headlineSmall,
                 color = Color.White, fontWeight = FontWeight.Bold)

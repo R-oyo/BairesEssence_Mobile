@@ -1,24 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Obelisco de Buenos Aires — marca BairesEssence -->
+<!-- Logo de Baires Essence (logo_marca) dentro de la zona segura del ícono -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Fuste + capitel piramidal -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,28 L59,42 L61,74 L47,74 L49,42 Z" />
-    <!-- Ranura vertical del fuste (detalle) -->
-    <path
-        android:fillColor="#00875A"
-        android:pathData="M53.2,44 L54.8,44 L55,73 L53,73 Z" />
-    <!-- Base superior -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M45,74 L63,74 L63,78 L45,78 Z" />
-    <!-- Base inferior -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M41,78 L67,78 L67,83 L41,83 Z" />
+    <group
+        android:scaleX="0.25"
+        android:scaleY="0.25"
+        android:translateX="22"
+        android:translateY="22">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M128,14 A114,114 0 0 0 90,235.5 V204 h14 l9,-132 l15,-28 l15,28 l9,132 h14 v31.5 A114,114 0 0 0 128,14 Z" />
+    </group>
 </vector>

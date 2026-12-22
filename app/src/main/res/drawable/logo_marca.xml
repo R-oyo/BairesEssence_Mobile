@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de Baires Essence: el Obelisco recortado contra el sol. Es el mismo
+     dibujo que usa la web (src/components/Logo.jsx). Se tiñe con "tint". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M128,14 A114,114 0 0 0 90,235.5 V204 h14 l9,-132 l15,-28 l15,28 l9,132 h14 v31.5 A114,114 0 0 0 128,14 Z" />
+</vector>
