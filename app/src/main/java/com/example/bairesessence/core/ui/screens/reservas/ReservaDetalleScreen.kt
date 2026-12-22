@@ -135,8 +135,8 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
                 val faltaTitular = datoFaltanteDelTitular(reserva).takeIf { editable }
                 val idioma = stringResource(R.string.codigo_idioma)
                 paqueteDe(reserva)?.let {
-                    FilaDato(stringResource(R.string.paquete), it.nombre(idioma) + " · " + stringResource(R.string.n_de_descuento, it.descuento),
-                        accion = null, aviso = if (editable) stringResource(R.string.si_quitas_una_se_pierde) else null) {}
+                    FilaDato(stringResource(R.string.paquete), it.nombre(idioma) + " · " + stringResource(R.string.n_de_descuento, it.descuento) +
+                        if (editable) ". " + stringResource(R.string.si_quitas_una_se_pierde) else "", accion = null) {}
                 }
                 FilaDato(
                     stringResource(R.string.experiencias),

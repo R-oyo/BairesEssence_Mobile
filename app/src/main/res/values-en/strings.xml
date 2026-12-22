@@ -343,4 +343,6 @@
         <item quantity="one">We also filled in %d pending booking.</item>
         <item quantity="other">We also filled in %d pending bookings.</item>
     </plurals>
+    <string name="llegada">Arrival</string>
+    <string name="salida">Departure</string>
 </resources>

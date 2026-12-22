@@ -352,4 +352,6 @@
         <item quantity="many">También completamos %d reservas pendientes.</item>
         <item quantity="other">También completamos %d reservas pendientes.</item>
     </plurals>
+    <string name="llegada">Llegada</string>
+    <string name="salida">Salida</string>
 </resources>

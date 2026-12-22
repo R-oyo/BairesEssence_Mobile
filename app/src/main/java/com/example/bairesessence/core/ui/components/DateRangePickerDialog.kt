@@ -3,6 +3,7 @@ package com.example.bairesessence.core.ui.components
 import androidx.compose.ui.res.stringResource
 import com.example.bairesessence.R
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -13,6 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.example.bairesessence.core.ui.theme.*
+import com.example.bairesessence.data.model.hoyIso
+import com.example.bairesessence.data.model.isoUtc
+import com.example.bairesessence.data.model.rangoLegible
+import com.example.bairesessence.data.model.utcMillis
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -31,12 +36,8 @@ fun DateRangePickerDialog(
 
     // Igual que la web (min={hoy} en el date picker): no se puede elegir
     // una fecha de check-in/check-out anterior a hoy.
-    val hoyUtcMillis = remember {
-        Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-    }
+    // El día es el del teléfono: en UTC, de noche ya es mañana.
+    val hoyUtcMillis = remember { utcMillis(hoyIso())!! }
     val selectableDates = remember(hoyUtcMillis) {
         object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= hoyUtcMillis
@@ -55,6 +56,14 @@ fun DateRangePickerDialog(
     val canConfirm = state.selectedStartDateMillis != null && state.selectedEndDateMillis != null &&
         state.selectedEndDateMillis!! > state.selectedStartDateMillis!!
 
+    val colores = DatePickerDefaults.colors(
+        containerColor = BESurface,
+        titleContentColor = BETextPrimary,
+        headlineContentColor = BETextPrimary,
+        selectedDayContainerColor = BEPrimary,
+        todayDateBorderColor = BEPrimary,
+        dayInSelectionRangeContainerColor = BEPrimary.copy(alpha = 0.15f)
+    )
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -84,19 +93,27 @@ fun DateRangePickerDialog(
                 }
             }
         },
-        colors = DatePickerDefaults.colors(
-            containerColor = BESurface,
-            titleContentColor = BETextPrimary,
-            headlineContentColor = BETextPrimary,
-            selectedDayContainerColor = BEPrimary,
-            todayDateBorderColor = BEPrimary,
-            dayInSelectionRangeContainerColor = BEPrimary.copy(alpha = 0.15f)
-        ),
+        colors = colores,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         DateRangePicker(
             state = state,
-            modifier = Modifier.heightIn(max = 500.dp)
+            modifier = Modifier.heightIn(max = 500.dp),
+            title = null,
+            // Siempre en un renglón: el título de Material cambia de alto al elegir la
+            // llegada, corre el calendario y el segundo toque cae en otro día
+            headline = {
+                val idioma = stringResource(R.string.codigo_idioma)
+                @Composable fun dia(millis: Long?, vacio: Int) =
+                    isoUtc(millis?.let(::Date))?.let { rangoLegible(it, null, idioma) } ?: stringResource(vacio)
+                Text(
+                    dia(state.selectedStartDateMillis, R.string.llegada) + " – " + dia(state.selectedEndDateMillis, R.string.salida),
+                    Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1
+                )
+            },
+            showModeToggle = false,
+            colors = colores
         )
     }
 }

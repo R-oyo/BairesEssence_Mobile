@@ -14,6 +14,7 @@ import com.example.bairesessence.data.model.personasPorDia
 import com.example.bairesessence.data.model.reservaTerminada
 import com.example.bairesessence.data.model.reservasDelItinerario
 import com.example.bairesessence.data.model.utcMillis
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Transaction
@@ -136,10 +137,9 @@ object FirestoreRepository {
         return conReintento { transaction ->
             // "companyIds" sale de los servicios leídos (no del carrito): con eso
             // cada seller ve solo las reservas de su empresa (ver firestore.rules).
-            val companyIds = ids.mapNotNull { id ->
-                transaction.get(db.collection("servicios").document(id)).getString("companyId")?.takeIf { it.isNotBlank() }
-            }.distinct()
-            val ocupar = prepararCupos(transaction, emptyList(), servicios)
+            val leidos = ids.associateWith { transaction.get(db.collection("servicios").document(it)) }
+            val companyIds = leidos.values.mapNotNull { doc -> doc.getString("companyId")?.takeIf { it.isNotBlank() } }.distinct()
+            val ocupar = prepararCupos(transaction, emptyList(), servicios, leidos)
             ocupar()
             val reservaRef = db.collection("reservas").document()
             transaction.set(reservaRef, data + ("companyIds" to companyIds))
@@ -162,14 +162,15 @@ object FirestoreRepository {
     // Lee y valida los lugares que "despues" suma sobre "antes". Devuelve la función que
     // los ocupa: Firestore exige hacer todas las lecturas antes de la primera escritura.
     private fun prepararCupos(
-        transaction: Transaction, antes: List<Map<*, *>>, despues: List<Map<*, *>>
+        transaction: Transaction, antes: List<Map<*, *>>, despues: List<Map<*, *>>,
+        leidos: Map<String, DocumentSnapshot> = emptyMap() // servicios que la transacción ya leyó
     ): () -> Unit {
         val previos = personasPorDia(antes)
         val nuevos = personasPorDia(despues).mapNotNull { (clave, n) ->
             val suma = n - (previos[clave] ?: 0)
             if (suma <= 0) return@mapNotNull null
             val (id, fecha) = clave.split("/")
-            val maximo = numero(transaction.get(db.collection("servicios").document(id)).get("cupoMaximo"))
+            val maximo = numero((leidos[id] ?: transaction.get(db.collection("servicios").document(id))).get("cupoMaximo"))
                 ?: return@mapNotNull null // borrado o sin límite
             val ocupados = (transaction.get(refCupo(id, fecha)).getLong("ocupados") ?: 0L) + suma
             if (ocupados > maximo)
