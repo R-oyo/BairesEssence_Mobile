@@ -2,6 +2,8 @@ package com.example.bairesessence.core.ui.screens.home
 
 import androidx.compose.ui.res.stringResource
 import com.example.bairesessence.R
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -405,5 +408,8 @@ fun CatalogoScreen(
 @Composable
 fun MainScreen(navController: NavController, carritoVm: CarritoViewModel = viewModel()) {
     val homeVm: HomeViewModel = viewModel()
+    // "Atrás" en Inicio deja la app de fondo: si se cerrara, se perdería el carrito
+    val activity = LocalContext.current as? Activity
+    BackHandler { activity?.moveTaskToBack(true) }
     CatalogoScreen(navController = navController, carritoVm = carritoVm, homeVm = homeVm)
 }

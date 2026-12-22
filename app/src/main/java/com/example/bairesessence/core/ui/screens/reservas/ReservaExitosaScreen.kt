@@ -28,10 +28,12 @@ import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.model.ResumenReserva
 import com.example.bairesessence.data.model.linkWhatsapp
+import com.example.bairesessence.data.model.rangoLegible
 
 @Composable
 fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?) {
     val context = LocalContext.current
+    val idioma = stringResource(R.string.codigo_idioma)
     Box(Modifier.fillMaxSize().background(BEDark), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.verticalScroll(rememberScrollState()).padding(32.dp)) {
             Box(Modifier.size(96.dp).clip(CircleShape).background(BESuccess), contentAlignment = Alignment.Center) {
@@ -48,7 +50,8 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                 val personas = pluralStringResource(R.plurals.n_personas, item.personas, item.personas)
                 val link = linkWhatsapp(
                     item.whatsapp,
-                    stringResource(R.string.reserva_wa_mensaje, item.title, personas, resumen.checkin, resumen.checkout)
+                    stringResource(R.string.reserva_wa_mensaje, item.title, personas,
+                        rangoLegible(resumen.checkin, null, idioma), rangoLegible(resumen.checkout, null, idioma))
                 ) ?: return@forEach
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(
@@ -60,7 +63,8 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimaryLight),
                     border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimaryLight)
-                ) { Text(stringResource(R.string.whatsapp_con, item.titulo(stringResource(R.string.codigo_idioma))), maxLines = 1) }
+                ) { Text(stringResource(R.string.whatsapp_con, item.titulo(idioma)), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
             }
             Spacer(Modifier.height(40.dp))
             Button(
