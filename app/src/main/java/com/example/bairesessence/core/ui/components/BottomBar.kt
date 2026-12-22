@@ -38,7 +38,8 @@ fun BottomBar(navController: NavController) {
                 onClick = {
                     if (currentRoute != item.route) {
                         navController.navigate(item.route) {
-                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            // Inicio queda debajo de las demás: "atrás" vuelve ahí y no se acumulan pantallas
+                            popUpTo("home") { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }

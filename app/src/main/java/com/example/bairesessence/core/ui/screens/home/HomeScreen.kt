@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +56,9 @@ private val CATEGORIAS = listOf(
     "Traslados"     to R.string.cat_traslados,
     "Experiencias"  to R.string.cat_experiencias
 )
+
+// Cerrado una vez, no vuelve hasta abrir la app de nuevo
+private var avisoEmailCerrado by mutableStateOf(false)
 
 @Composable
 fun CatalogoScreen(
@@ -129,9 +131,8 @@ fun CatalogoScreen(
                 val isGoogleUser = authUser?.providerData?.any { it.providerId == "google.com" } == true
                 if (authUser != null && !emailVerificado && !isGoogleUser) {
                     item {
-                        var dismissed by rememberSaveable { mutableStateOf(false) }
                         var sent by remember { mutableStateOf(false) }
-                        if (!dismissed) {
+                        if (!avisoEmailCerrado) {
                             Surface(
                                 modifier = androidx.compose.ui.Modifier.fillMaxWidth().background(BEDark).padding(horizontal = 16.dp, vertical = 8.dp),
                                 shape = RoundedCornerShape(10.dp),
@@ -156,7 +157,7 @@ fun CatalogoScreen(
                                                 color = BEAvisoTexto, fontWeight = FontWeight.Bold)
                                         }
                                     }
-                                    TextButton(onClick = { dismissed = true }) {
+                                    TextButton(onClick = { avisoEmailCerrado = true }) {
                                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cerrar),
                                             tint = BEAvisoTexto,
                                             modifier = Modifier.size(16.dp))
