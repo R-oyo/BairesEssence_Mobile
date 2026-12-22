@@ -41,3 +41,6 @@ functions/.secret.local
 
 # Archivos temporales de IDE
 .idea/markdown.xml
+
+# Mapa del codigo, se genera en cada compu
+graphify-out/
