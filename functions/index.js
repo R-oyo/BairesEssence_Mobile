@@ -1,5 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
-const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const express = require("express");
@@ -7,7 +7,7 @@ const axios = require("axios");
 const { calcularCobro } = require("./cobro");
 const { marcarPagada: marcarPagadaEn } = require("./pagada");
 const { ajustarCupos } = require("./cupos");
-const { destinatariosAviso } = require("./avisos");
+const { destinatariosAviso, avisoDeEstado } = require("./avisos");
 
 // En Cloud Functions las credenciales de Admin salen del service account
 // del entorno (Application Default Credentials); no hace falta cargar un JSON.
@@ -43,6 +43,8 @@ const EMAILJS_PUBLIC_KEY = defineString("EMAILJS_PUBLIC_KEY", { default: "" });
 // Template del aviso al seller y al admin; vacío -> no se manda el aviso.
 const EMAILJS_TEMPLATE_AVISO_ID = defineString("EMAILJS_TEMPLATE_AVISO_ID", { default: "" });
 const ADMIN_EMAIL = defineString("ADMIN_EMAIL", { default: "" });
+// Template que avisa al turista que su reserva se confirmó o se canceló.
+const EMAILJS_TEMPLATE_ESTADO_ID = defineString("EMAILJS_TEMPLATE_ESTADO_ID", { default: "" });
 
 const app = express();
 app.use(express.json());
@@ -403,6 +405,21 @@ exports.onReservaCreada = onDocumentCreated(
       if (r.status === "rejected") {
         console.error(`Email de la reserva ${reservaId}:`, r.reason.response?.data || r.reason.message);
       }
+    }
+  }
+);
+
+// ── Aviso al turista cuando el seller o el admin confirman o cancelan su
+// reserva (CP11). El template recibe email, fullname, servicios, estado y motivo.
+exports.onEstadoCambiado = onDocumentUpdated(
+  { document: "reservas/{reservaId}", region: "us-central1", secrets: [EMAILJS_PRIVATE_KEY] },
+  async (event) => {
+    const aviso = avisoDeEstado(event.data?.before?.data(), event.data?.after?.data());
+    if (!aviso || !EMAILJS_SERVICE_ID.value() || !EMAILJS_PUBLIC_KEY.value() || !EMAILJS_TEMPLATE_ESTADO_ID.value()) return;
+    try {
+      await enviarEmail(EMAILJS_TEMPLATE_ESTADO_ID.value(), aviso);
+    } catch (err) {
+      console.error(`Aviso de estado de la reserva ${event.params.reservaId}:`, err.response?.data || err.message);
     }
   }
 );

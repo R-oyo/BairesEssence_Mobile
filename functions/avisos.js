@@ -7,4 +7,19 @@ function destinatariosAviso(empresas, adminEmail) {
   return [...new Set(emails)];
 }
 
-module.exports = { destinatariosAviso };
+// Datos del email que avisa un cambio de estado, o null si no hay que avisar:
+// solo cuando pasa a confirmada o cancelada, y no si la canceló el propio turista.
+function avisoDeEstado(antes, despues) {
+  if (!antes || !despues || antes.estado === despues.estado || !despues.email) return null;
+  if (!["confirmada", "cancelada"].includes(despues.estado)) return null;
+  if (despues.motivoCancelacion === "Cancelada por el usuario") return null;
+  return {
+    email: despues.email,
+    fullname: despues.fullname || "",
+    servicios: (despues.servicios || []).map((s) => s?.title).filter(Boolean).join(", "),
+    estado: despues.estado,
+    motivo: despues.motivoCancelacion || "",
+  };
+}
+
+module.exports = { destinatariosAviso, avisoDeEstado };
