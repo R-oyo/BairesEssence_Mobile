@@ -289,4 +289,5 @@
         <item quantity="many">%1$d personas</item>
         <item quantity="other">%1$d personas</item>
     </plurals>
+    <string name="no_disponible_en_tus_fechas">«%1$s» no está disponible en las fechas de tu viaje. Cambiá las fechas o quitala del carrito.</string>
 </resources>

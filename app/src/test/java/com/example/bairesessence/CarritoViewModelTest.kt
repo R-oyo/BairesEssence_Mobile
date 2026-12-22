@@ -65,6 +65,18 @@ class CarritoViewModelTest {
     }
 
     @Test
+    fun `avisa que experiencias no se ofrecen en las fechas del viaje`() {
+        val vm = CarritoViewModel()
+        vm.agregarItem(item("libre", 1000.0))
+        vm.agregarItem(item("enero", 1000.0).copy(desde = "2027-01-01", hasta = "2027-01-31"))
+        assertTrue(vm.fueraDeFecha().isEmpty())
+        vm.setFechas("2026-12-26", "2026-12-28")
+        assertEquals(listOf("enero"), vm.fueraDeFecha().map { it.servicioId })
+        vm.setFechas("2026-12-30", "2027-01-01")
+        assertTrue(vm.fueraDeFecha().isEmpty())
+    }
+
+    @Test
     fun `el subtotal se muestra con separador de miles`() {
         assertEquals("$3.000", item("a", 1500.0, personas = 2).subtotalFormateado)
     }

@@ -4,7 +4,9 @@ import androidx.compose.ui.res.stringResource
 import com.example.bairesessence.R
 import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Luggage
@@ -14,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.bairesessence.core.navigation.Screen
@@ -56,7 +59,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
             }
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 if (paso == 0) {
                     if (state.items.isEmpty()) {
                         Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -81,30 +84,25 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 shape = RoundedCornerShape(10.dp),
                                 colors = CardDefaults.cardColors(containerColor = BESurfaceVar)) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
+                                // Dos renglones: con los botones de 48 dp en uno solo no entra el título
+                                Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(item.title, style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold, maxLines = 1, color = BETextPrimary)
-                                        if (item.precio > 0) {
-                                            Text("${item.precioFormateado} × ${item.personas} = ${item.subtotalFormateado}",
-                                                style = MaterialTheme.typography.bodySmall, color = BEPrimary)
+                                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                            color = BETextPrimary, modifier = Modifier.weight(1f))
+                                        IconButton(onClick = { carritoVm.quitarItem(item.servicioId); error = null }) {
+                                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.quitar_del_carrito), tint = BEError, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = { carritoVm.actualizarPersonas(item.servicioId, item.personas - 1) },
-                                            modifier = Modifier.size(28.dp)) {
+                                        Text(if (item.precio > 0) "${item.precioFormateado} × ${item.personas} = ${item.subtotalFormateado}" else "",
+                                            style = MaterialTheme.typography.bodySmall, color = BEPrimary, modifier = Modifier.weight(1f))
+                                        IconButton(onClick = { carritoVm.actualizarPersonas(item.servicioId, item.personas - 1) }) {
                                             Text("−", color = BEPrimary, fontWeight = FontWeight.Bold)
                                         }
-                                        Text("${item.personas}", style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
-                                        IconButton(onClick = { carritoVm.actualizarPersonas(item.servicioId, item.personas + 1) },
-                                            modifier = Modifier.size(28.dp)) {
+                                        Text("${item.personas}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                        IconButton(onClick = { carritoVm.actualizarPersonas(item.servicioId, item.personas + 1) }) {
                                             Text("+", color = BEPrimary, fontWeight = FontWeight.Bold)
-                                        }
-                                        IconButton(onClick = { carritoVm.quitarItem(item.servicioId) },
-                                            modifier = Modifier.size(28.dp)) {
-                                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.quitar_del_carrito), tint = BEError, modifier = Modifier.size(16.dp))
                                         }
                                     }
                                 }
@@ -205,6 +203,10 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             when {
                                 user == null -> error = texto(R.string.error_inicia_sesion)
                                 state.checkin.isBlank() -> error = texto(R.string.agrega_las_fechas_de_viaje_antes)
+                                // Mismo control que la web antes de reservar
+                                carritoVm.fueraDeFecha().isNotEmpty() -> error = texto(
+                                    R.string.no_disponible_en_tus_fechas,
+                                    carritoVm.fueraDeFecha().joinToString(", ") { it.title })
                                 else -> { error = null; paso = 1 }
                             }
                         },

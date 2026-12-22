@@ -24,7 +24,7 @@ import com.example.bairesessence.core.ui.components.ServicioCard
 import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
-import com.example.bairesessence.data.model.ItemCarrito
+import com.example.bairesessence.data.model.paraCarrito
 import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
 
@@ -227,20 +227,7 @@ fun PaqueteDetalleScreen(
                     Box(Modifier.padding(horizontal = 16.dp)) {
                         Button(
                             onClick = {
-                                servicios.forEach { s ->
-                                    carritoVm.agregarItem(
-                                        ItemCarrito(
-                                            servicioId = s.id,
-                                            title = s.title,
-                                            image = s.image,
-                                            precio = s.precio,
-                                            lat = s.lat,
-                                            lng = s.lng,
-                                            ubicacion = s.ubicacion,
-                                            whatsapp = s.whatsapp
-                                        )
-                                    )
-                                }
+                                servicios.forEach { carritoVm.agregarItem(it.paraCarrito()) }
                                 agregado = true
                             },
                             modifier = Modifier.fillMaxWidth().height(52.dp),

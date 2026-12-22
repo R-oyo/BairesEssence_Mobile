@@ -3,6 +3,7 @@ package com.example.bairesessence.core.ui.screens.carrito
 import androidx.lifecycle.ViewModel
 import com.example.bairesessence.data.model.ItemCarrito
 import com.example.bairesessence.data.model.ResumenReserva
+import com.example.bairesessence.data.model.fechasSeCruzan
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +48,12 @@ class CarritoViewModel : ViewModel() {
     }
 
     fun estaEnCarrito(servicioId: String) = _state.value.items.any { it.servicioId == servicioId }
+
+    /** Experiencias del carrito que no se ofrecen en las fechas elegidas. */
+    fun fueraDeFecha(): List<ItemCarrito> = _state.value.run {
+        if (checkin.isBlank()) emptyList()
+        else items.filterNot { fechasSeCruzan(it.desde, it.hasta, checkin, checkout) }
+    }
 
     /** Vacía el carrito después de reservar y guarda el resumen. */
     fun reservaHecha() {

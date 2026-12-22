@@ -148,14 +148,14 @@ internal fun PasajerosDialog(
                                 IconButton(onClick = {
                                     if (personas > 1)
                                         personasPorServicio = personasPorServicio.toMutableList().also { it[i] = personas - 1 }
-                                }, modifier = Modifier.size(32.dp)) {
+                                }) {
                                     Text("−", color = BEPrimary, fontWeight = FontWeight.Bold)
                                 }
                                 Text("$personas", fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 4.dp))
                                 IconButton(onClick = {
                                     personasPorServicio = personasPorServicio.toMutableList().also { it[i] = personas + 1 }
-                                }, modifier = Modifier.size(32.dp)) {
+                                }) {
                                     Text("+", color = BEPrimary, fontWeight = FontWeight.Bold)
                                 }
                             }
