@@ -4,6 +4,7 @@ import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
 import com.example.bairesessence.data.model.reservaTerminada
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.tasks.await
 
 /** No quedan lugares para la experiencia [titulo]. */
@@ -127,7 +128,7 @@ object FirestoreRepository {
         // dentro de una sola transacción, antes de crear la reserva.
         // "companyIds" sale de los servicios leídos (no del carrito): con eso
         // cada seller ve solo las reservas de su empresa (ver firestore.rules).
-        return db.runTransaction { transaction ->
+        suspend fun intentar(): String = db.runTransaction { transaction ->
             // Firestore exige hacer todas las lecturas antes de la primera
             // escritura: leer y descontar servicio por servicio hacía fallar
             // las reservas con más de una experiencia.
@@ -151,6 +152,15 @@ object FirestoreRepository {
             transaction.set(reservaRef, data + ("companyIds" to companyIds))
             reservaRef.id
         }.await()
+
+        return try {
+            intentar()
+        } catch (e: FirebaseFirestoreException) {
+            // Si otro turista reservó en el medio, el descuento sale con un cupo
+            // viejo y lo rechazan las reglas: se vuelve a leer y a validar (igual que la web)
+            if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+            intentar()
+        }
     }
 
     suspend fun cancelarReserva(reservaId: String) {
