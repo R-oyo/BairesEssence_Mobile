@@ -318,6 +318,7 @@
     <string name="agenda_que_proponemos">Esta es la agenda que te proponemos. Podés cambiar cualquier día u horario.</string>
     <string name="cuantos_son">¿Cuántos son?</string>
     <string name="viaje_de">Viaje: %1$s</string>
+    <string name="viajes_anteriores">Viajes anteriores</string>
     <string name="falta_elegir_dia">Falta elegir el día</string>
     <string name="abrir_viaje">Ver la agenda</string>
     <string name="cerrar_viaje">Cerrar la agenda</string>

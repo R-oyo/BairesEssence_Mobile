@@ -315,6 +315,7 @@
     <string name="agenda_que_proponemos">This is the schedule we suggest. You can change any day or time.</string>
     <string name="cuantos_son">How many people?</string>
     <string name="viaje_de">Trip: %1$s</string>
+    <string name="viajes_anteriores">Past trips</string>
     <string name="falta_elegir_dia">Day not chosen yet</string>
     <string name="abrir_viaje">Show the schedule</string>
     <string name="cerrar_viaje">Hide the schedule</string>

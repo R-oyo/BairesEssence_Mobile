@@ -123,9 +123,11 @@ fun ItineraryScreen(navController: NavController) {
                 }
             }
         } else {
+            val primerTerminado = viajes.firstOrNull { it.termino() }?.id
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentPadding = PaddingValues(16.dp),
+                // Abajo queda lugar para que el botón + no tape la última tarjeta
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (errorReservas) {
@@ -137,6 +139,9 @@ fun ItineraryScreen(navController: NavController) {
 
                 // ── Viajes: se abren y muestran la agenda día por día
                 items(viajes, key = { it.id }) { viaje ->
+                    if (viaje.id == primerTerminado) Text(stringResource(R.string.viajes_anteriores),
+                        Modifier.padding(top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold, color = BETextPrimary)
                     TarjetaViaje(viaje, abierto = viaje.id in abiertos,
                         onAbrir = { abiertos = if (viaje.id in abiertos) abiertos - viaje.id else abiertos + viaje.id },
                         onReserva = { navController.navigate("reserva/$it") })
