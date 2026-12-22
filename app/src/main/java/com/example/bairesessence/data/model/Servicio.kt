@@ -34,6 +34,10 @@ data class Servicio(
     fun descripcion(idioma: String) = traducido(idioma, description_en, description)
     fun queIncluye(idioma: String) = traducido(idioma, incluye_en, incluye)
 
+    fun duracionEn(idioma: String) = fichaEn(idioma, duracion)
+    fun idiomasEn(idioma: String) = fichaEn(idioma, this.idioma)
+    fun categoriaEn(idioma: String) = fichaEn(idioma, categoria)
+
     // MyMemory (traductor de la web) devolvía el aviso de cuota agotada como si
     // fuera la traducción, y así quedó guardado en varios servicios
     private fun traducido(idioma: String, ingles: String, original: String) =
@@ -51,5 +55,18 @@ data class Servicio(
     fun disponibleEn(checkin: String, checkout: String): Boolean =
         oferta.diasPosibles(checkin, checkout) != null
 }
+
+// Se cargan en español y sin traducción aparte. Mismas palabras que glosario.js de la web.
+private val FICHA = mapOf(
+    "todo el día" to "All day", "medio día" to "Half day", "horas" to "hours", "hora" to "hour",
+    "minutos" to "minutes", "días" to "days", "día" to "day",
+    "español" to "Spanish", "inglés" to "English", "portugués" to "Portuguese", "francés" to "French",
+    "italiano" to "Italian", "alemán" to "German", "chino" to "Chinese", "japonés" to "Japanese",
+    "experiencias" to "Experiences", "gastronomía" to "Food & drinks", "gastronomia" to "Food & drinks", "traslados" to "Transfers"
+)
+private val REGEX_FICHA = Regex("(?<!\\p{L})(${FICHA.keys.joinToString("|")})(?!\\p{L})", RegexOption.IGNORE_CASE)
+
+private fun fichaEn(idioma: String, texto: String) =
+    if (idioma == "en") REGEX_FICHA.replace(texto) { FICHA[it.value.lowercase()] ?: it.value } else texto
 
 private val ES_ERROR = Regex("MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR", RegexOption.IGNORE_CASE)

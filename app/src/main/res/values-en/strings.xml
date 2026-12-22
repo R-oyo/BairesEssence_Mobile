@@ -288,6 +288,8 @@
     <string name="horario">Time *</string>
     <string name="falta_fecha_actividad">Pick a day for each activity. You need it to confirm.</string>
     <string name="horarios">Start times</string>
+    <string name="hasta_fecha">Until %1$s</string>
+    <string name="desde_fecha">From %1$s</string>
     <string name="lugares_por_dia">%1$d per day</string>
     <string name="elegir_horario">Choose a time</string>
     <string name="elegi_dia_y_horario">Pick a day and time for each activity.</string>

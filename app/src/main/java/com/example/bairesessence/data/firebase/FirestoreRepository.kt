@@ -229,6 +229,7 @@ object FirestoreRepository {
                 mapOf(
                     "id" to servicioId,
                     "title" to (servicio?.title ?: ""),
+                    "title_en" to (servicio?.title_en ?: ""),
                     "image" to (servicio?.image ?: ""),
                     "price" to (servicio?.precio?.toString() ?: ""),
                     "categoria" to (servicio?.categoria ?: ""),

@@ -49,7 +49,8 @@ import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.example.bairesessence.data.model.paraCarrito
-import com.example.bairesessence.data.model.rangoLegible
+import com.example.bairesessence.data.model.fechaConAnio
+import com.example.bairesessence.data.model.hoyIso
 import com.example.bairesessence.data.model.Servicio
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -212,7 +213,7 @@ fun DetalleScreen(
                 if (s.categoria.isNotBlank()) {
                     Surface(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                         shape = RoundedCornerShape(99.dp), color = BEPrimary) {
-                        Text(s.categoria.uppercase(), modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        Text(s.categoriaEn(stringResource(R.string.codigo_idioma)).uppercase(), modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -224,14 +225,23 @@ fun DetalleScreen(
 
                 // Info rápida
                 val oferta = s.oferta
-                if (s.duracion.isNotBlank() || s.idioma.isNotBlank() || s.ubicacion.isNotBlank() || oferta.desde != null) {
+                val idioma = stringResource(R.string.codigo_idioma)
+                // Si ya empezó alcanza con decir hasta cuándo
+                val desde = oferta.desde?.takeIf { it > hoyIso() }?.let { fechaConAnio(it, idioma) }
+                val hasta = oferta.hasta?.let { fechaConAnio(it, idioma) }
+                val vigencia = when {
+                    desde != null && hasta != null -> "$desde – $hasta"
+                    hasta != null -> stringResource(R.string.hasta_fecha, hasta)
+                    desde != null -> stringResource(R.string.desde_fecha, desde)
+                    else -> null
+                }
+                if (s.duracion.isNotBlank() || s.idioma.isNotBlank() || s.ubicacion.isNotBlank() || vigencia != null) {
                     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BESurface)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (s.duracion.isNotBlank()) InfoRow(Icons.Default.Schedule, stringResource(R.string.duracion), s.duracion)
-                            if (s.idioma.isNotBlank()) InfoRow(Icons.Default.Language, stringResource(R.string.idioma), s.idioma)
+                            if (s.duracion.isNotBlank()) InfoRow(Icons.Default.Schedule, stringResource(R.string.duracion), s.duracionEn(idioma))
+                            if (s.idioma.isNotBlank()) InfoRow(Icons.Default.Language, stringResource(R.string.idioma), s.idiomasEn(idioma))
                             if (s.ubicacion.isNotBlank()) InfoRow(Icons.Default.LocationOn, stringResource(R.string.ubicacion), s.ubicacion)
-                            if (oferta.desde != null) InfoRow(Icons.Default.DateRange, stringResource(R.string.disponible),
-                                rangoLegible(oferta.desde, oferta.hasta ?: "…", stringResource(R.string.codigo_idioma)))
+                            if (vigencia != null) InfoRow(Icons.Default.DateRange, stringResource(R.string.disponible), vigencia)
                             if (oferta.horarios.isNotEmpty()) InfoRow(Icons.Default.Schedule, stringResource(R.string.horarios),
                                 listOf(oferta.horarios.first(), oferta.horarios.last()).distinct().joinToString(" – "))
                             if (oferta.cupoMaximo != null) InfoRow(Icons.Default.Group, stringResource(R.string.cupos),

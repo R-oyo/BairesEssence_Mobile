@@ -3,6 +3,7 @@ package com.example.bairesessence
 import com.example.bairesessence.core.idioma.Idioma
 import com.example.bairesessence.core.ui.components.etiquetaEstado
 import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.fechaConAnio
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -35,5 +36,17 @@ class IdiomaTest {
     fun `un estado desconocido se muestra como pendiente`() {
         assertEquals(R.string.confirmada, etiquetaEstado("confirmada"))
         assertEquals(R.string.pendiente, etiquetaEstado("otro"))
+    }
+
+    @Test
+    fun `la ficha del servicio se lee en el idioma de la app`() {
+        val s = Servicio(duracion = "2.5 horas", idioma = "Español, Inglés", categoria = "Experiencias")
+        assertEquals("2.5 hours", s.duracionEn("en"))
+        assertEquals("Spanish, English", s.idiomasEn("en"))
+        assertEquals("Experiences", s.categoriaEn("en"))
+        assertEquals("2.5 horas", s.duracionEn("es"))
+        assertEquals("All day", Servicio(duracion = "Todo el día").duracionEn("en"))
+        assertEquals("Dec 2, 2027", fechaConAnio("2027-12-02", "en"))
+        assertEquals("2 dic 2027", fechaConAnio("2027-12-02", "es"))
     }
 }

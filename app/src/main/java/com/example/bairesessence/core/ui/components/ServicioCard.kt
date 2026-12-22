@@ -71,7 +71,7 @@ fun ServicioCard(
                     color = BEDark.copy(alpha = 0.85f)
                 ) {
                     Text(
-                        servicio.categoria.uppercase(),
+                        servicio.categoriaEn(stringResource(R.string.codigo_idioma)).uppercase(),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = BEPrimaryLight,
@@ -170,7 +170,7 @@ fun ServicioCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            servicio.duracion,
+                            servicio.duracionEn(stringResource(R.string.codigo_idioma)),
                             style = MaterialTheme.typography.bodySmall,
                             color = BETextMuted
                         )

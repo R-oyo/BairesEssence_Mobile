@@ -65,10 +65,12 @@ fun rangoLegible(desde: String?, hasta: String?, idioma: String): String =
     listOfNotNull(desde, hasta).filter { it.isNotBlank() }.distinct()
         .joinToString(" – ") { fechaLegible(it, idioma) }
 
-private fun fechaLegible(iso: String, idioma: String): String {
+/** Con el año, para lo que puede durar más de uno. */
+fun fechaConAnio(iso: String, idioma: String): String = fechaLegible(iso, idioma, if (idioma == "en") "MMM d, yyyy" else "d MMM yyyy")
+
+private fun fechaLegible(iso: String, idioma: String, formato: String = if (idioma == "en") "MMM d" else "d MMM"): String {
     if (!Regex("""\d{4}-\d{2}-\d{2}""").matches(iso)) return iso
     val fecha = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso) ?: return iso
-    val formato = if (idioma == "en") "MMM d" else "d MMM"
     return SimpleDateFormat(formato, Locale.forLanguageTag(idioma)).format(fecha).replace(".", "")
 }
 

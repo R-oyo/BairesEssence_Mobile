@@ -291,6 +291,8 @@
     <string name="horario">Horario *</string>
     <string name="falta_fecha_actividad">Elegí el día de cada actividad para poder confirmar.</string>
     <string name="horarios">Horarios</string>
+    <string name="hasta_fecha">Hasta el %1$s</string>
+    <string name="desde_fecha">Desde el %1$s</string>
     <string name="lugares_por_dia">%1$d por día</string>
     <string name="elegir_horario">Elegir horario</string>
     <string name="elegi_dia_y_horario">Elegí el día y el horario de cada actividad.</string>
