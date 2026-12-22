@@ -57,8 +57,9 @@ ADMIN_EMAIL=admin@ejemplo.com
 `GMAIL_APP_PASSWORD` es una *contraseña de aplicación*, no la de la cuenta: se
 crea en https://myaccount.google.com/apppasswords y pide tener activada la
 verificación en dos pasos. Los textos están en `emails.js`, en español e inglés:
-al turista le llegan en el idioma de `reserva.idioma`, y el aviso al seller (el
-email de su empresa en `companies`) y al admin, en español.
+al turista le llegan en el idioma de `reserva.idioma`, y el aviso a la agencia y al
+admin, en español. A la agencia se le escribe al email de `companies` y, si no lo
+tiene, al de sus sellers.
 
 ### 5. Deploy
 ```bash

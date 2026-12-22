@@ -353,6 +353,25 @@ async function enviarEmails(reservaId, emails) {
     .forEach((r) => console.error(`Email de la reserva ${reservaId}:`, r.reason.message));
 }
 
+// La reserva guarda el título en español; el email en inglés usa el traducido.
+async function conTitulosEnIngles(reserva) {
+  if (reserva?.idioma !== "en" || !Array.isArray(reserva.servicios)) return reserva;
+  const servicios = await Promise.all(reserva.servicios.map(async (s) => {
+    if (!s?.id) return s;
+    const doc = await db.collection("servicios").doc(s.id).get();
+    return { ...s, title: doc.get("title_en") || s.title };
+  }));
+  return { ...reserva, servicios };
+}
+
+// A quién avisarle de una empresa: su email o, si no lo cargó, el de sus sellers.
+async function contactosDe(companyId) {
+  const empresa = (await db.collection("companies").doc(companyId).get()).data();
+  if (empresa?.email) return [empresa];
+  const sellers = await db.collection("users").where("companyId", "==", companyId).get();
+  return sellers.docs.map((d) => d.data()).filter((u) => u.role === "seller" && u.activo !== false);
+}
+
 // ── Reserva nueva, de la web o de la app (RF-03, CP10): confirmación al turista
 // y aviso a las empresas de las experiencias y al admin.
 exports.onReservaCreada = onDocumentCreated(
@@ -361,11 +380,9 @@ exports.onReservaCreada = onDocumentCreated(
     const reserva = event.data?.data();
     if (!reserva) return;
     const ids = Array.isArray(reserva.companyIds) ? reserva.companyIds : [];
-    const empresas = ids.length
-      ? (await db.getAll(...ids.map((id) => db.collection("companies").doc(id)))).map((d) => d.data())
-      : [];
+    const empresas = (await Promise.all(ids.map(contactosDe))).flat();
     await enviarEmails(event.params.reservaId,
-      [emailRecibida(reserva), ...emailsDeAviso(reserva, empresas, ADMIN_EMAIL.value())]);
+      [emailRecibida(await conTitulosEnIngles(reserva)), ...emailsDeAviso(reserva, empresas, ADMIN_EMAIL.value())]);
   }
 );
 
@@ -373,7 +390,7 @@ exports.onReservaCreada = onDocumentCreated(
 exports.onEstadoCambiado = onDocumentUpdated(
   { document: "reservas/{reservaId}", region: "us-central1", secrets: [GMAIL_APP_PASSWORD] },
   async (event) => {
-    const email = emailDeEstado(event.data?.before?.data(), event.data?.after?.data());
+    const email = emailDeEstado(event.data?.before?.data(), await conTitulosEnIngles(event.data?.after?.data()));
     if (email) await enviarEmails(event.params.reservaId, [email]);
   }
 );
