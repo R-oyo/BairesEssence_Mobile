@@ -1,8 +1,13 @@
 package com.example.bairesessence.data.firebase
 
+import com.example.bairesessence.R
+import com.example.bairesessence.core.idioma.Idioma
+import com.example.bairesessence.core.idioma.texto as idiomaDeLaApp
 import com.example.bairesessence.data.model.Oferta
 import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.Viajero
+import com.example.bairesessence.data.model.completarTitular
 import com.example.bairesessence.data.model.isoUtc
 import com.example.bairesessence.data.model.numero
 import com.example.bairesessence.data.model.personasPorDia
@@ -95,12 +100,14 @@ object FirestoreRepository {
         total: Double,
         acompanantes: List<Map<String, Any>> = emptyList(),
         comentario: String = "",
-        idioma: String = "es" // el de los emails
+        idioma: String = "es", // el de los emails
+        viajero: Viajero = Viajero(), // del perfil: completa al titular
+        paquete: Paquete? = null
     ): String {
         // "pasajeros" (mismo esquema que la web: titular + acompañantes,
         // cada uno con nombre/dni/fechaNacimiento) en vez de "acompanantes"
         // — ese campo nunca lo leía nadie, ni el móvil ni el seller web.
-        val titular = mapOf("nombre" to fullname, "dni" to "", "fechaNacimiento" to "")
+        val titular = completarTitular(null, fullname, viajero)
         val pasajeros = listOf(titular) + acompanantes.map {
             mapOf(
                 "nombre" to (it["nombre"] ?: ""),
@@ -123,6 +130,7 @@ object FirestoreRepository {
             "timestamp"  to com.google.firebase.firestore.FieldValue.serverTimestamp()
         )
         if (comentario.isNotBlank()) data["comentario"] = comentario.trim()
+        if (paquete != null) data["paquete"] = paquete.paraReserva()
 
         val ids = servicios.mapNotNull { (it["id"] as? String)?.takeIf(String::isNotBlank) }.distinct()
         return conReintento { transaction ->
@@ -342,6 +350,33 @@ object FirestoreRepository {
         db.collection("reservas").document(reservaId).update("pasajeros", pasajeros).await()
     }
 
+    // ── Datos del viajero ──────────────────────────────────
+    // users/{uid}/privado/viajero, compartido con la web: solo lo lee su dueño.
+    private fun viajeroRef(userId: String) =
+        db.collection("users").document(userId).collection("privado").document("viajero")
+
+    suspend fun fetchViajero(userId: String): Viajero {
+        val doc = viajeroRef(userId).get().await()
+        return Viajero(doc.getString("dni") ?: "", doc.getString("fechaNacimiento") ?: "")
+    }
+
+    /**
+     * Los guarda y completa con ellos las reservas pendientes que no tienen el DNI
+     * del titular. Devuelve los ids de las que completó.
+     */
+    suspend fun guardarViajero(userId: String, viajero: Viajero): List<String> {
+        viajeroRef(userId).set(mapOf("dni" to viajero.dni, "fechaNacimiento" to viajero.fechaNacimiento)).await()
+        if (viajero.dni.isBlank()) return emptyList()
+        return db.collection("reservas").whereEqualTo("userId", userId).get().await().documents.mapNotNull { doc ->
+            val pasajeros = (doc.get("pasajeros") as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()
+            val tieneDni = !(pasajeros.firstOrNull()?.get("dni") as? String).isNullOrBlank()
+            if (doc.getString("estado") != "pendiente" || tieneDni) return@mapNotNull null
+            val titular = completarTitular(pasajeros.firstOrNull(), doc.getString("fullname") ?: "", viajero)
+            doc.reference.update("pasajeros", listOf(titular) + pasajeros.drop(1)).await()
+            doc.id
+        }
+    }
+
     // ── Idioma preferido (RF-02), el mismo campo que usa la web ──
     suspend fun fetchIdioma(userId: String): String? =
         db.collection("users").document(userId).get().await().getString("idioma")
@@ -349,6 +384,11 @@ object FirestoreRepository {
     suspend fun guardarIdioma(userId: String, idioma: String) {
         db.collection("users").document(userId)
             .set(mapOf("idioma" to idioma), com.google.firebase.firestore.SetOptions.merge()).await()
+    }
+
+    /** Al entrar con un idioma elegido antes de iniciar sesión. Con update no se crea un perfil a medias. */
+    suspend fun pasarIdiomaAlPerfil(userId: String, idioma: String) {
+        db.collection("users").document(userId).update("idioma", idioma).await()
     }
 
     // ── Familia ────────────────────────────────────────────
@@ -409,6 +449,22 @@ object FirestoreRepository {
                 d
             }
             .sortedByDescending { (it["timestamp"] as? com.google.firebase.Timestamp)?.seconds }
+            .let { conTitulosEnIngles(it) }
+
+    // La reserva guarda el título original. Para la app en inglés se le suma el del
+    // catálogo ("title_en", solo para mostrar), que se lee una vez.
+    private var titulosEn: Map<String, String>? = null
+
+    private suspend fun conTitulosEnIngles(reservas: List<Map<String, Any>>): List<Map<String, Any>> {
+        if (reservas.isEmpty() || idiomaDeLaApp(R.string.codigo_idioma) != Idioma.INGLES) return reservas
+        val titulos = titulosEn ?: runCatching { fetchServicios().associate { it.id to it.titulo(Idioma.INGLES) } }
+            .getOrNull()?.also { titulosEn = it } ?: return reservas
+        return reservas.map { r ->
+            r + ("servicios" to (r["servicios"] as? List<*>).orEmpty().map { s ->
+                if (s is Map<*, *> && titulos[s["id"]] != null) s + ("title_en" to titulos[s["id"]]) else s
+            })
+        }
+    }
 
     // Devuelve, de los servicioIds pasados, cuáles ya están en una reserva
     // activa (ni cancelada ni terminada) del usuario. Mismo criterio que
@@ -459,32 +515,34 @@ object FirestoreRepository {
             .distinctBy { it.id }
 
     // ── Paquetes ───────────────────────────────────────────
-    suspend fun fetchPaquetes(): List<Paquete> =
-        db.collection("paquetes")
+    // Con las fichas de sus actividades. Si una se despublicó, el paquete no se
+    // muestra: no se podría reservar completo (igual que la web).
+    suspend fun fetchPaquetes(): List<Pair<Paquete, List<Servicio>>> {
+        val porId = fetchServicios().associateBy { it.id }
+        return db.collection("paquetes")
             .whereEqualTo("activo", true)
             .get().await()
             .documents.mapNotNull { it.toPaquete() }
-
-    suspend fun fetchPaqueteById(id: String): Paquete? =
-        db.collection("paquetes").document(id).get().await().toPaquete()
+            .filter { p -> p.servicios.isNotEmpty() && p.servicios.all { it in porId } }
+            .sortedWith(compareBy({ it.orden }, { it.nombre }))
+            .map { p -> p to p.servicios.map(porId::getValue) }
+    }
 
     private fun com.google.firebase.firestore.DocumentSnapshot.toPaquete(): Paquete? {
         val d = data ?: return null
+        fun texto(campo: String) = d[campo] as? String ?: ""
         return Paquete(
-            id          = id,
-            agencia     = d["agencia"]     as? String ?: "",
-            nombre      = d["nombre"]      as? String ?: "",
-            descripcion = d["descripcion"] as? String ?: "",
-            servicios   = (d["servicios"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-            precioTotal = (d["precioTotal"] as? Number)?.toDouble() ?: 0.0,
-            descuento   = (d["descuento"]  as? Number)?.toDouble() ?: 0.0,
-            imagen      = d["imagen"]      as? String ?: "",
-            activo      = d["activo"]      as? Boolean ?: true
+            id = id,
+            companyId = texto("companyId"),
+            agencia = texto("agencia"),
+            nombre = texto("nombre"),
+            nombre_en = texto("nombre_en"),
+            descripcion = texto("descripcion"),
+            descripcion_en = texto("descripcion_en"),
+            servicios = (d["servicios"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+            descuento = numero(d["descuento"])?.toInt() ?: 0,
+            imagen = texto("imagen"),
+            orden = numero(d["orden"])?.toInt() ?: 99
         )
     }
-
-    suspend fun fetchServiciosByIds(ids: List<String>): List<Servicio> =
-        ids.mapNotNull { id ->
-            runCatching { fetchServicioById(id) }.getOrNull()
-        }
 }

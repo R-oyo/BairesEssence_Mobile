@@ -25,6 +25,8 @@ import com.example.bairesessence.core.ui.components.DiaYHorario
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.CupoInsuficienteException
 import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.core.ui.screens.reservas.pesos
+import com.example.bairesessence.data.model.Viajero
 import com.example.bairesessence.data.model.rangoLegible
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
@@ -82,6 +84,13 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             }
                             Spacer(Modifier.height(12.dp))
                         }
+                        state.paquete?.let { p ->
+                            Surface(Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = RoundedCornerShape(10.dp), color = BEExitoFondo) {
+                                Text(p.nombre(stringResource(R.string.codigo_idioma)) + " · " +
+                                    stringResource(R.string.n_de_descuento, p.descuento) + ". " + stringResource(R.string.si_quitas_una_se_pierde),
+                                    Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = BEExitoTexto)
+                            }
+                        }
                         state.items.forEach { item ->
                             Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 shape = RoundedCornerShape(10.dp),
@@ -97,7 +106,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                         }
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(if (item.precio > 0) "${item.precioFormateado} × ${item.personas} = ${item.subtotalFormateado}" else "",
+                                        Text(if (item.precio > 0) state.precios.getValue(item.servicioId).let { "${pesos(it)} × ${item.personas} = ${pesos(it * item.personas)}" } else "",
                                             style = MaterialTheme.typography.bodySmall, color = BEPrimary, modifier = Modifier.weight(1f))
                                         IconButton(onClick = { carritoVm.actualizarPersonas(item.servicioId, item.personas - 1) }) {
                                             Text("−", color = BEPrimary, fontWeight = FontWeight.Bold)
@@ -122,10 +131,14 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                         Spacer(Modifier.height(8.dp))
                         HorizontalDivider(color = BEBorder)
                         Spacer(Modifier.height(8.dp))
+                        if (state.ahorro > 0) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(R.string.descuento_del_paquete), style = MaterialTheme.typography.bodySmall, color = BEExitoTexto)
+                            Text("−" + pesos(state.ahorro), style = MaterialTheme.typography.bodySmall, color = BEExitoTexto)
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(stringResource(R.string.total_estimado), style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold, color = BETextPrimary)
-                            Text("${"$"}${"%,.0f".format(carritoVm.total).replace(",", ".")}",
+                            Text(pesos(state.total),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold, color = BEPrimary)
                         }
@@ -268,7 +281,10 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                     total = carritoVm.total,
                                     acompanantes = acompMap,
                                     comentario = comentario,
-                                    idioma = texto(R.string.codigo_idioma)
+                                    idioma = texto(R.string.codigo_idioma),
+                                    // Sin los datos del perfil se reserva igual: se piden después
+                                    viajero = runCatching { FirestoreRepository.fetchViajero(user.uid) }.getOrDefault(Viajero()),
+                                    paquete = state.paquete
                                 )
                             }.onSuccess {
                                 guardando = false

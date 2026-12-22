@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Map
@@ -145,6 +146,27 @@ fun ServicioCard(
                     Spacer(Modifier.width(2.dp))
                     Text(
                         servicio.ubicacion,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BETextSecond,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+
+            // Idiomas en que se hace la experiencia
+            if (servicio.idioma.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Language,
+                        contentDescription = stringResource(R.string.idioma),
+                        tint = BETextMuted,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        servicio.idiomasEn(stringResource(R.string.codigo_idioma)),
                         style = MaterialTheme.typography.bodySmall,
                         color = BETextSecond,
                         maxLines = 1,

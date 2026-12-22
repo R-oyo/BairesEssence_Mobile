@@ -22,6 +22,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.example.bairesessence.R
 import com.example.bairesessence.core.ui.components.Marca
+import com.example.bairesessence.core.ui.components.SelectorIdioma
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.theme.*
 
@@ -53,7 +54,8 @@ fun LandingScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(72.dp))
+            SelectorIdioma(Modifier.statusBarsPadding().padding(top = 16.dp))
+            Spacer(Modifier.height(28.dp))
 
             Marca()
 

@@ -77,9 +77,17 @@ fun AppNavGraph(navController: NavHostController = rememberNavController()) {
     val context = LocalContext.current
     var uid by remember { mutableStateOf(auth.currentUser?.uid) }
 
-    // Al iniciar sesión se aplica el idioma preferido del perfil (RF-02)
+    // Al iniciar sesión se aplica el idioma preferido del perfil (RF-02), salvo que
+    // haya elegido uno en la pantalla de ingreso: ese pasa al perfil
     LaunchedEffect(uid) {
-        val preferido = uid?.let { runCatching { FirestoreRepository.fetchIdioma(it) }.getOrNull() }
+        val id = uid ?: return@LaunchedEffect
+        if (Idioma.faltaPasarAlPerfil(context)) {
+            val elegido = Idioma.actual(context)
+            runCatching { FirestoreRepository.pasarIdiomaAlPerfil(id, elegido) }
+                .onSuccess { Idioma.guardar(context, elegido) }
+            return@LaunchedEffect
+        }
+        val preferido = runCatching { FirestoreRepository.fetchIdioma(id) }.getOrNull()
             ?: return@LaunchedEffect
         if (Idioma.normalizar(preferido) != Idioma.actual(context)) {
             Idioma.guardar(context, preferido)

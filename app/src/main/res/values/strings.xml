@@ -11,7 +11,6 @@
     <string name="agregar_familiar">Agregar familiar</string>
     <string name="agregar_fechas_de_viaje">Agregar fechas de viaje</string>
     <string name="agregar_otro_acompanante">+ Agregar otro acompañante</string>
-    <string name="agregar_paquete_al_carrito">Agregar paquete al carrito</string>
     <string name="agregar_pasajero">+ Agregar pasajero</string>
     <string name="aplicar">Aplicar</string>
     <string name="aun_no_tenes_actividades">Aún no tenés actividades</string>
@@ -77,7 +76,6 @@
     <string name="enviar_resena">Enviar reseña</string>
     <string name="enviar_una_queja_o_reclamo">Enviar una queja o reclamo</string>
     <string name="equipo">Equipo</string>
-    <string name="error_al_cargar_el_paquete">Error al cargar el paquete</string>
     <string name="error_al_cargar_experiencias">Error al cargar experiencias</string>
     <string name="error_al_cargar_favoritos">Error al cargar favoritos</string>
     <string name="error_al_cargar_paquetes">Error al cargar paquetes</string>
@@ -168,7 +166,6 @@
     <string name="pagar_con_paypal">Pagar con PayPal</string>
     <string name="pago_confirmado">¡Pago confirmado!</string>
     <string name="paquete">Paquete</string>
-    <string name="paquete_agregado_al_carrito">Paquete agregado al carrito</string>
     <string name="paquete_no_encontrado">Paquete no encontrado</string>
     <string name="paquetes_especiales">Paquetes especiales</string>
     <string name="pasajeros">Pasajeros</string>
@@ -182,8 +179,6 @@
     <string name="por_persona">por persona</string>
     <string name="precio_consultar">A consultar</string>
     <string name="presiona_el_corazon_en_cualquier_experiencia">Presioná el corazón en cualquier experiencia para guardarla aquí.</string>
-    <string name="pronto_tendremos_paquetes_especiales_para_vos">Pronto tendremos paquetes especiales para vos.</string>
-    <string name="proximas_reservas">Próximas reservas</string>
     <string name="que_incluye">¿Qué incluye?</string>
     <string name="quedo_pendiente_en_mis_reservas_completa">Quedó pendiente. En Mis Reservas completá los pasajeros y confirmá tu parte para que el guía la apruebe.</string>
     <string name="queja_aplicacion">Sitio o aplicación</string>
@@ -227,7 +222,6 @@
     <string name="todavia_no_hay_resenas_para_esta">Todavía no hay reseñas para esta experiencia.</string>
     <string name="total">Total</string>
     <string name="total_a_pagar">Total a pagar</string>
-    <string name="total_del_paquete">Total del paquete</string>
     <string name="total_estimado">Total estimado</string>
     <string name="tours_gastronomia_cultura_y_experiencias_unicas">Tours, gastronomía, traslados y experiencias. Elegís, reservás y el guía te confirma.</string>
     <string name="tu_carrito_esta_vacio">Tu carrito está vacío</string>
@@ -301,5 +295,60 @@
     <plurals name="quedan_lugares">
         <item quantity="one">Queda %1$d lugar</item>
         <item quantity="other">Quedan %1$d lugares</item>
+    </plurals>
+    <string name="o">o</string>
+    <string name="documento">DNI o pasaporte</string>
+    <string name="nacimiento">Nacimiento</string>
+    <string name="formato_fecha">dd/mm/aaaa</string>
+    <string name="ayuda_datos_viajero">Con tu documento y fecha de nacimiento completamos tus reservas, así no los cargás en cada una.</string>
+    <string name="fecha_de_nacimiento_invalida">Escribí la fecha de nacimiento como dd/mm/aaaa.</string>
+    <string name="no_se_pudieron_guardar_tus_datos">No se pudieron guardar tus datos. Probá de nuevo.</string>
+    <string name="guardamos_tus_datos_en_tu_perfil">Guardamos tus datos en tu perfil y completamos tus otras reservas.</string>
+    <string name="recomendados_por_baires">Recomendados por Baires Essence</string>
+    <string name="recomendados_por_baires_texto">Combinaciones de distintas agencias, elegidas por nosotros.</string>
+    <string name="todo_lo_de_una_agencia">Todo lo de una agencia</string>
+    <string name="todo_lo_de_una_agencia_texto">Todas las actividades de cada agencia en un solo paquete.</string>
+    <string name="paquete_de">De %1$s</string>
+    <string name="n_de_descuento">%1$d%% de descuento</string>
+    <string name="si_quitas_una_se_pierde">Si quitás una de sus actividades, se pierde el descuento.</string>
+    <string name="descuento_del_paquete">Descuento del paquete</string>
+    <string name="reservar_paquete">Reservar el paquete</string>
+    <string name="elegir_fechas_del_viaje">Elegir fechas del viaje</string>
+    <string name="elegi_fechas_y_proponemos">Elegí tus fechas y te proponemos el día y el horario de cada una.</string>
+    <string name="agenda_que_proponemos">Esta es la agenda que te proponemos. Podés cambiar cualquier día u horario.</string>
+    <string name="cuantos_son">¿Cuántos son?</string>
+    <string name="viaje_de">Viaje: %1$s</string>
+    <string name="falta_elegir_dia">Falta elegir el día</string>
+    <string name="abrir_viaje">Ver la agenda</string>
+    <string name="cerrar_viaje">Cerrar la agenda</string>
+    <plurals name="n_actividades">
+        <item quantity="one">%d actividad</item>
+        <item quantity="many">%d actividades</item>
+        <item quantity="other">%d actividades</item>
+    </plurals>
+    <plurals name="n_reservas">
+        <item quantity="one">%d reserva</item>
+        <item quantity="many">%d reservas</item>
+        <item quantity="other">%d reservas</item>
+    </plurals>
+    <plurals name="desde_n_dias">
+        <item quantity="one">desde %d día</item>
+        <item quantity="many">desde %d días</item>
+        <item quantity="other">desde %d días</item>
+    </plurals>
+    <plurals name="hacen_falta_n_dias">
+        <item quantity="one">Entran todas en %d día.</item>
+        <item quantity="many">Para que entren todas hacen falta %d días.</item>
+        <item quantity="other">Para que entren todas hacen falta %d días.</item>
+    </plurals>
+    <plurals name="falta_dia_de_n">
+        <item quantity="one">Falta el día o el horario de %d actividad.</item>
+        <item quantity="many">Falta el día o el horario de %d actividades.</item>
+        <item quantity="other">Falta el día o el horario de %d actividades.</item>
+    </plurals>
+    <plurals name="completamos_n_reservas">
+        <item quantity="one">También completamos %d reserva pendiente.</item>
+        <item quantity="many">También completamos %d reservas pendientes.</item>
+        <item quantity="other">También completamos %d reservas pendientes.</item>
     </plurals>
 </resources>

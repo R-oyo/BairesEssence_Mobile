@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,12 +25,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.bairesessence.core.ui.components.BottomBar
-import com.example.bairesessence.core.ui.components.etiquetaEstado
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
-import com.example.bairesessence.data.model.cuandoEs
-import com.example.bairesessence.data.model.rangoLegible
-import com.example.bairesessence.data.model.reservasDelItinerario
+import com.example.bairesessence.data.model.Viaje
+import com.example.bairesessence.data.model.agruparPorViaje
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -47,7 +46,8 @@ fun ItineraryScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
 
     val actividades = remember { mutableStateListOf<Actividad>() }
-    var reservas by remember { mutableStateOf(listOf<Map<String, Any>>()) }
+    var viajes by remember { mutableStateOf(listOf<Viaje>()) }
+    var abiertos by rememberSaveable { mutableStateOf(listOf<String>()) }
     var cargando by remember { mutableStateOf(true) }
     var cargandoReservas by remember { mutableStateOf(userId != null) }
     var errorReservas by remember { mutableStateOf(false) }
@@ -76,7 +76,11 @@ fun ItineraryScreen(navController: NavController) {
 
     LaunchedEffect(userId) {
         if (userId != null) {
-            runCatching { reservas = reservasDelItinerario(FirestoreRepository.fetchReservasByUser(userId)) }
+            runCatching {
+                viajes = agruparPorViaje(FirestoreRepository.fetchReservasByUser(userId))
+                // El próximo viaje arranca abierto
+                if (abiertos.isEmpty()) abiertos = viajes.take(1).filterNot { it.termino() }.map { it.id }
+            }
                 .onFailure { errorReservas = true }
             cargandoReservas = false
         }
@@ -109,7 +113,7 @@ fun ItineraryScreen(navController: NavController) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = BEPrimary)
             }
-        } else if (actividades.isEmpty() && reservas.isEmpty() && !errorReservas) {
+        } else if (actividades.isEmpty() && viajes.isEmpty() && !errorReservas) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.DateRange, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(48.dp))
@@ -131,65 +135,11 @@ fun ItineraryScreen(navController: NavController) {
                     }
                 }
 
-                // ── Próximas reservas
-                if (reservas.isNotEmpty()) {
-                    item {
-                        Text(stringResource(R.string.proximas_reservas),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = BETextPrimary,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        )
-                    }
-                    items(reservas) { r ->
-                        val checkin = r["checkin"] as? String ?: ""
-                        val checkout = r["checkout"] as? String ?: ""
-                        val estado = r["estado"] as? String ?: "pendiente"
-                        val svcs = (r["servicios"] as? List<*>)?.filterIsInstance<Map<*, *>>()
-                        val estadoColor = when (estado) {
-                            "confirmada" -> BEPrimary
-                            "pagada"     -> BEPagada
-                            else         -> BEWarning
-                        }
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = BESurface),
-                            elevation = CardDefaults.cardElevation(2.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column {
-                                Box(Modifier.fillMaxWidth().height(3.dp).background(estadoColor))
-                                Column(Modifier.padding(12.dp)) {
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(rangoLegible(checkin, checkout, stringResource(R.string.codigo_idioma)),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = BETextPrimary)
-                                        Surface(shape = RoundedCornerShape(99.dp), color = estadoColor.copy(0.13f)) {
-                                            Text(stringResource(etiquetaEstado(estado)),
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = estadoColor, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-                                    if (!svcs.isNullOrEmpty()) {
-                                        Spacer(Modifier.height(6.dp))
-                                        svcs.forEach { s ->
-                                            Text("• ${s["title"] ?: stringResource(R.string.experiencia)}" +
-                                                (cuandoEs(s, stringResource(R.string.codigo_idioma))?.let { " · $it" } ?: ""),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = BETextSecond)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    item { Spacer(Modifier.height(4.dp)) }
+                // ── Viajes: se abren y muestran la agenda día por día
+                items(viajes, key = { it.id }) { viaje ->
+                    TarjetaViaje(viaje, abierto = viaje.id in abiertos,
+                        onAbrir = { abiertos = if (viaje.id in abiertos) abiertos - viaje.id else abiertos + viaje.id },
+                        onReserva = { navController.navigate("reserva/$it") })
                 }
 
                 // ── Actividades manuales

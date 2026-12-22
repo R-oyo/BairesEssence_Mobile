@@ -32,11 +32,15 @@ import com.example.bairesessence.R
 import com.example.bairesessence.core.ui.components.DateRangePickerDialog
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.model.DatoFaltante
+import com.example.bairesessence.data.model.Viajero
+import com.example.bairesessence.data.model.completarTitular
 import com.example.bairesessence.data.model.cuandoEs
 import com.example.bairesessence.data.model.datoFaltante
 import com.example.bairesessence.data.model.datoFaltanteDelTitular
+import com.example.bairesessence.data.model.paqueteDe
 import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservaVencida
+import com.example.bairesessence.data.model.totalDe
 import com.google.firebase.auth.FirebaseAuth
 
 private enum class Dialogo { FECHAS, EXPERIENCIAS, PASAJEROS, CONFIRMAR, CANCELAR, RESENA }
@@ -51,6 +55,8 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
     val cargando by vm.cargando.collectAsState()
     val mutacionError by vm.mutacionError.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val viajero by vm.viajero.collectAsState()
+    val avisoVm by vm.aviso.collectAsState()
     var dialogo by remember { mutableStateOf<Dialogo?>(null) }
 
     LaunchedEffect(user?.uid) { user?.uid?.let(vm::cargar) }
@@ -58,6 +64,13 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
         mutacionError?.let {
             snackbarHostState.showSnackbar(it)
             vm.clearMutacionError()
+        }
+    }
+
+    LaunchedEffect(avisoVm) {
+        avisoVm?.let {
+            snackbarHostState.showSnackbar(it)
+            vm.clearAviso()
         }
     }
 
@@ -121,11 +134,15 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
                 val faltaFecha = editable && datoFaltante(reserva) == DatoFaltante.FECHA
                 val faltaTitular = datoFaltanteDelTitular(reserva).takeIf { editable }
                 val idioma = stringResource(R.string.codigo_idioma)
+                paqueteDe(reserva)?.let {
+                    FilaDato(stringResource(R.string.paquete), it.nombre(idioma) + " · " + stringResource(R.string.n_de_descuento, it.descuento),
+                        accion = null, aviso = if (editable) stringResource(R.string.si_quitas_una_se_pierde) else null) {}
+                }
                 FilaDato(
                     stringResource(R.string.experiencias),
                     reserva.servicios().map { s ->
                         val n = s.personas()
-                        "${s["title"] ?: stringResource(R.string.experiencia)}: ${pluralStringResource(R.plurals.n_personas, n, n)}" +
+                        "${tituloDelServicio(s)}: ${pluralStringResource(R.plurals.n_personas, n, n)}" +
                             (cuandoEs(s, idioma)?.let { " · $it" } ?: "")
                     }.joinToString("\n") + (reserva.totalFormateado()?.let { "\n" + stringResource(R.string.total) + ": " + it } ?: ""),
                     accion = stringResource(if (faltaFecha) R.string.completar else R.string.cambiar).takeIf { editable },
@@ -162,7 +179,7 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
         }
     }
 
-    if (reserva != null) DialogosReserva(dialogo, reserva, reservaId, vm) { dialogo = null }
+    if (reserva != null) DialogosReserva(dialogo, reserva, reservaId, vm, viajero ?: Viajero()) { dialogo = null }
 }
 
 /** Pasajeros cargados; si no hay, el titular con el nombre de la cuenta. */
@@ -278,6 +295,7 @@ private fun DialogosReserva(
     reserva: Map<String, Any>,
     reservaId: String,
     vm: ReservasViewModel,
+    viajero: Viajero,
     onCerrar: () -> Unit
 ) {
     when (dialogo) {
@@ -300,19 +318,22 @@ private fun DialogosReserva(
                     "image"    to (s["image"] as? String ?: ""),
                     "lat"      to (s["lat"] ?: 0.0),
                     "lng"      to (s["lng"] ?: 0.0)
-                ) + listOf("fecha", "horario").mapNotNull { k ->
+                ) + listOf("fecha", "horario", "title_en").mapNotNull { k ->
                     (s[k] as? String)?.let { k to it }
                 }
             },
             onDismiss = onCerrar,
             onConfirm = { actualizados ->
-                val total = actualizados.sumOf { ((it["price"] as? Number)?.toDouble() ?: 0.0) * it.personas() }
+                val total = totalDe(actualizados, paqueteDe(reserva))
                 vm.actualizarPasajeros(reservaId, actualizados, total)
                 onCerrar()
             }
         )
         Dialogo.PASAJEROS -> PasajerosNombradosDialog(
-            pasajeros = pasajerosDe(reserva),
+            // El titular viene completo con los datos del perfil
+            pasajeros = pasajerosDe(reserva).let {
+                listOf(completarTitular(it.first(), reserva["fullname"] as? String ?: "", viajero)) + it.drop(1)
+            },
             onDismiss = onCerrar,
             onConfirm = { vm.actualizarPasajerosNombrados(reservaId, it); onCerrar() }
         )

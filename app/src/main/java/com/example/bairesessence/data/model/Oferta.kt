@@ -35,7 +35,7 @@ data class Oferta(
     fun horarioPara(horario: String): String = horarios.singleOrNull() ?: horario
 }
 
-private fun minutos(hora: String?): Int? =
+internal fun minutos(hora: String?): Int? =
     Regex("""(\d{2}):(\d{2})""").matchEntire(hora.orEmpty())?.destructured?.let { (h, m) -> h.toInt() * 60 + m.toInt() }
 
 /** Número guardado como número o como texto (los servicios cargados por script tienen texto). */

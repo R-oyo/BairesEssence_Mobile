@@ -2,6 +2,7 @@ package com.example.bairesessence.core.ui.screens.login
 
 import androidx.compose.ui.res.stringResource
 import com.example.bairesessence.core.ui.components.Marca
+import com.example.bairesessence.core.ui.components.SelectorIdioma
 import com.example.bairesessence.core.idioma.texto
 import android.util.Log
 import androidx.compose.foundation.Image
@@ -86,7 +87,8 @@ fun BairesEssenceLogin(navController: NavHostController) {
                         "email"    to (firebaseUser?.email ?: ""),
                         "fullname" to (firebaseUser?.displayName ?: ""),
                         "role"     to "user",
-                        "activo"   to true
+                        "activo"   to true,
+                        "idioma"   to texto(R.string.codigo_idioma)
                     )).await()
                 } else {
                     val activo = doc.getBoolean("activo") ?: true
@@ -200,7 +202,8 @@ fun LoginScreenUI(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(80.dp))
+            SelectorIdioma(Modifier.statusBarsPadding().padding(top = 16.dp))
+            Spacer(Modifier.height(20.dp))
 
             Marca()
             Spacer(Modifier.height(12.dp))
@@ -296,7 +299,7 @@ fun LoginScreenUI(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         HorizontalDivider(modifier = Modifier.weight(1f), color = BEBorder)
-                        Text("  o  ", color = BETextMuted, style = MaterialTheme.typography.bodySmall)
+                        Text("  ${stringResource(R.string.o)}  ", color = BETextMuted, style = MaterialTheme.typography.bodySmall)
                         HorizontalDivider(modifier = Modifier.weight(1f), color = BEBorder)
                     }
 

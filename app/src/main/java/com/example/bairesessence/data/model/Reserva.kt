@@ -65,6 +65,10 @@ fun rangoLegible(desde: String?, hasta: String?, idioma: String): String =
     listOfNotNull(desde, hasta).filter { it.isNotBlank() }.distinct()
         .joinToString(" – ") { fechaLegible(it, idioma) }
 
+/** "martes 29 de diciembre" / "Tuesday, December 29", con mayúscula inicial. */
+fun diaLegible(iso: String, idioma: String): String =
+    fechaLegible(iso, idioma, if (idioma == "en") "EEEE, MMMM d" else "EEEE d 'de' MMMM").replaceFirstChar { it.uppercase() }
+
 /** Con el año, para lo que puede durar más de uno. */
 fun fechaConAnio(iso: String, idioma: String): String = fechaLegible(iso, idioma, if (idioma == "en") "MMM d, yyyy" else "d MMM yyyy")
 

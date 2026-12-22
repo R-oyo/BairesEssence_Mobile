@@ -17,6 +17,8 @@ import com.example.bairesessence.core.ui.components.DiaYHorario
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.example.bairesessence.data.model.Oferta
+import com.example.bairesessence.data.model.fechaEscrita
+import com.example.bairesessence.data.model.fechaIso
 import com.example.bairesessence.data.model.tieneFecha
 
 // Mismo esquema que el "pasajeros[]" de la web (titular en el índice 0 +
@@ -29,7 +31,7 @@ internal fun PasajerosNombradosDialog(
 ) {
     var nombres by remember { mutableStateOf(pasajeros.map { it["nombre"] as? String ?: "" }) }
     var dnis by remember { mutableStateOf(pasajeros.map { it["dni"] as? String ?: "" }) }
-    var fechas by remember { mutableStateOf(pasajeros.map { it["fechaNacimiento"] as? String ?: "" }) }
+    var fechas by remember { mutableStateOf(pasajeros.map { fechaEscrita(it["fechaNacimiento"] as? String ?: "") }) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -93,7 +95,7 @@ internal fun PasajerosNombradosDialog(
                         mapOf(
                             "nombre" to nombres[i].trim(),
                             "dni" to dnis[i].trim(),
-                            "fechaNacimiento" to fechas[i].trim()
+                            "fechaNacimiento" to (fechaIso(fechas[i]) ?: fechas[i].trim())
                         )
                     }
                     onConfirm(actualizados)
@@ -152,7 +154,7 @@ internal fun ExperienciasDialog(
                         Column(Modifier.padding(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text(svc["title"] as? String ?: stringResource(R.string.experiencia),
+                                Text(tituloDelServicio(svc),
                                     style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                                     color = BETextPrimary, modifier = Modifier.weight(1f))
                                 TextButton(

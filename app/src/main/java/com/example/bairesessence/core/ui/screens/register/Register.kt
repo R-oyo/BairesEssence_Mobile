@@ -2,6 +2,7 @@ package com.example.bairesessence.core.ui.screens.register
 
 import androidx.compose.ui.res.stringResource
 import com.example.bairesessence.core.ui.components.Marca
+import com.example.bairesessence.core.ui.components.SelectorIdioma
 import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -73,7 +74,8 @@ fun BairesEssenceRegister(navController: NavHostController) {
                                         "email"    to email,
                                         "fullname" to name.trim(),
                                         "role"     to "user",
-                                        "activo"   to true
+                                        "activo"   to true,
+                                        "idioma"   to texto(R.string.codigo_idioma)
                                     ))
                                     .addOnCompleteListener {
                                         isLoading = false
@@ -127,7 +129,8 @@ fun RegisterScreenUI(
             modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(64.dp))
+            SelectorIdioma(Modifier.statusBarsPadding().padding(top = 16.dp))
+            Spacer(Modifier.height(20.dp))
 
             Marca()
             Spacer(Modifier.height(12.dp))

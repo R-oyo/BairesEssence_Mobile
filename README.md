@@ -31,11 +31,11 @@ Las reglas de Firestore (`firestore.rules`) están duplicadas en ambos repos y h
 - Detalle de cada experiencia: galería de fotos deslizable, duración, idioma, ubicación, disponibilidad, qué incluye, reseñas y contacto por WhatsApp
 - Galería en `servicios`: `imagenes` (URLs en orden), `image` (portada = `imagenes[0]`) e `imagenesCreditos` (crédito de cada foto, mismo orden). El crédito se ve con el botón de información, como exigen las licencias Creative Commons; el listado completo está en [CREDITOS_IMAGENES.md](CREDITOS_IMAGENES.md)
 - Mapa de actividades (Google Maps) con filtro por favoritos o reservas
-- Paquetes especiales armados por agencia
+- Paquetes con descuento: uno por agencia con todas sus actividades y los que recomienda Baires Essence. Con las fechas del viaje se propone el día y el horario de cada actividad
 
 **Reservas**
 - Carrito multi-experiencia con cantidad de personas y fechas
-- Pasajeros (nombre y DNI) y grupo familiar guardado en el perfil
+- Pasajeros (nombre y DNI) y grupo familiar guardado en el perfil. El documento y la fecha de nacimiento del titular se cargan una vez en el perfil (`users/{uid}/privado/viajero`, solo lo lee su dueño) y completan todas las reservas
 - Confirmación en dos pasos: el turista confirma su parte y luego el seller confirma la reserva
 - Cancelación de reservas; si la canceló el seller, se muestra su motivo
 - Chat por reserva con el equipo del seller
@@ -45,14 +45,14 @@ Las reglas de Firestore (`firestore.rules`) están duplicadas en ambos repos y h
 **Mi cuenta**
 - Historial de reservas con su estado, favoritos y perfil con estadísticas
 - Reseñas con puntaje por estrellas para reservas finalizadas
-- Itinerario personal con línea de tiempo y actividades propias
+- Itinerario agrupado por viaje: cada viaje se abre y muestra las actividades día por día. También guarda actividades propias
 
 **Pagos**
 - MercadoPago Checkout Pro y PayPal, abiertos en Chrome Custom Tabs
 - Backend en Firebase Cloud Functions con webhooks que actualizan el estado de la reserva
 
 **Idiomas**
-- Español e inglés (`res/values` y `res/values-en`). Sigue el idioma del teléfono y se puede cambiar desde el perfil; la elección se guarda en `users/{uid}.idioma`, el mismo campo que usa la web
+- Español e inglés (`res/values` y `res/values-en`). Sigue el idioma del teléfono y se puede cambiar desde el perfil o en la pantalla de ingreso; la elección se guarda en `users/{uid}.idioma`, el mismo campo que usa la web
 - Las experiencias se muestran en inglés con las traducciones que carga la web (`title_en`, `description_en`, `incluye_en`)
 
 **Autenticación**

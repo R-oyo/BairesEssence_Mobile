@@ -3,6 +3,7 @@ package com.example.bairesessence.core.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +15,9 @@ class HomeViewModel : ViewModel() {
 
     private val _servicios = MutableStateFlow<List<Servicio>>(emptyList())
     val servicios: StateFlow<List<Servicio>> = _servicios.asStateFlow()
+
+    private val _paquetes = MutableStateFlow<List<Pair<Paquete, List<Servicio>>>>(emptyList())
+    val paquetes: StateFlow<List<Pair<Paquete, List<Servicio>>>> = _paquetes.asStateFlow()
 
     private val _favoritoIds = MutableStateFlow<Set<String>>(emptySet())
     val favoritoIds: StateFlow<Set<String>> = _favoritoIds.asStateFlow()
@@ -39,6 +43,8 @@ class HomeViewModel : ViewModel() {
                 } catch (_: Exception) {}
             }
             _cargando.value = false
+            // Si fallan, Inicio se muestra igual sin ellos
+            runCatching { FirestoreRepository.fetchPaquetes() }.onSuccess { _paquetes.value = it }
         }
     }
 

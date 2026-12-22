@@ -206,10 +206,17 @@ private fun TarjetaReserva(
     }
 }
 
+/** Título de un servicio de la reserva en el idioma de la app ("title_en" lo suma FirestoreRepository). */
+@Composable
+internal fun tituloDelServicio(servicio: Map<*, *>?): String {
+    val ingles = (servicio?.get("title_en") as? String).takeIf { stringResource(R.string.codigo_idioma) == "en" }
+    return ingles?.takeIf { it.isNotBlank() } ?: (servicio?.get("title") as? String)?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.experiencia)
+}
+
 @Composable
 internal fun tituloDe(servicios: List<Map<*, *>>): String {
-    val primero = (servicios.firstOrNull()?.get("title") as? String)?.takeIf { it.isNotBlank() }
-        ?: stringResource(R.string.experiencia)
+    val primero = tituloDelServicio(servicios.firstOrNull())
     return if (servicios.size > 1) stringResource(R.string.titulo_y_mas, primero, servicios.size - 1) else primero
 }
 

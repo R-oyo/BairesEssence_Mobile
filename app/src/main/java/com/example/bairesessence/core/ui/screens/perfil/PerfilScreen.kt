@@ -1,9 +1,6 @@
 package com.example.bairesessence.core.ui.screens.perfil
 
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.withTimeoutOrNull
-import com.example.bairesessence.core.idioma.Idioma
-import android.app.Activity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.bairesessence.R
 import com.example.bairesessence.core.idioma.texto
@@ -38,8 +35,13 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.components.BottomBar
+import com.example.bairesessence.core.ui.components.SelectorIdioma
+import com.example.bairesessence.data.model.Viajero
+import com.example.bairesessence.data.model.fechaEscrita
+import com.example.bairesessence.data.model.fechaIso
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import com.example.bairesessence.core.ui.theme.*
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -74,7 +76,11 @@ fun PerfilScreen(navController: NavController) {
             .addOnFailureListener { subiendoFoto = false }
     }
     var guardando by remember { mutableStateOf(false) }
-    var guardado by remember { mutableStateOf(false) }
+    // Lo que se ve al guardar: que salió bien (con cuántas reservas completó) o que falló
+    var guardado by remember { mutableStateOf<Int?>(null) }
+    var errorAlGuardar by remember { mutableStateOf<String?>(null) }
+    var dni by remember { mutableStateOf("") }
+    var nacimiento by remember { mutableStateOf("") } // dd/mm/aaaa
 
     // Stats
     var totalReservas by remember { mutableStateOf(0) }
@@ -86,7 +92,6 @@ fun PerfilScreen(navController: NavController) {
     var cargandoFamilia by remember { mutableStateOf(true) }
     var mostrarAgregarFamiliar by remember { mutableStateOf(false) }
     var mostrarContacto by remember { mutableStateOf(false) }
-    val context = LocalContext.current
     var mostrarQueja by remember { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
     // Experiencias que reservó (id, título): sobre esas puede reclamar
@@ -94,6 +99,10 @@ fun PerfilScreen(navController: NavController) {
 
     LaunchedEffect(userId) {
         if (userId != null) {
+            runCatching { FirestoreRepository.fetchViajero(userId) }.onSuccess {
+                dni = it.dni
+                nacimiento = fechaEscrita(it.fechaNacimiento)
+            }
             familia = runCatching { FirestoreRepository.fetchFamilia(userId) }.getOrDefault(emptyList())
         }
         cargandoFamilia = false
@@ -215,6 +224,12 @@ fun PerfilScreen(navController: NavController) {
                 }
             }
 
+            // Idioma preferido (RF-02): queda en el perfil y en este teléfono
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.idioma_app), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                SelectorIdioma()
+            }
+
             // Email (read-only)
             OutlinedTextField(
                 value = user?.email ?: "",
@@ -233,7 +248,7 @@ fun PerfilScreen(navController: NavController) {
             // Name (editable)
             OutlinedTextField(
                 value = fullName,
-                onValueChange = { fullName = it; guardado = false },
+                onValueChange = { fullName = it; guardado = null },
                 label = { Text(stringResource(R.string.nombre_completo)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
@@ -243,9 +258,31 @@ fun PerfilScreen(navController: NavController) {
                 )
             )
 
-            if (guardado) {
+            // DNI y fecha de nacimiento: completan al titular de cada reserva
+            Text(stringResource(R.string.ayuda_datos_viajero), style = MaterialTheme.typography.bodyMedium, color = BETextSecond)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = dni,
+                    onValueChange = { dni = it; guardado = null },
+                    label = { Text(stringResource(R.string.documento)) }, singleLine = true,
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
+                )
+                OutlinedTextField(
+                    value = nacimiento,
+                    onValueChange = { nacimiento = it; guardado = null; errorAlGuardar = null },
+                    label = { Text(stringResource(R.string.nacimiento)) }, singleLine = true,
+                    placeholder = { Text(stringResource(R.string.formato_fecha)) },
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BEPrimary, unfocusedBorderColor = BEBorder)
+                )
+            }
+
+            errorAlGuardar?.let { Text(it, color = BEErrorTexto, style = MaterialTheme.typography.bodyMedium) }
+            guardado?.let { completadas ->
                 Surface(shape = RoundedCornerShape(8.dp), color = BEPrimary.copy(0.1f)) {
-                    Text(stringResource(R.string.perfil_actualizado_correctamente),
+                    Text(stringResource(R.string.perfil_actualizado_correctamente) +
+                        if (completadas > 0) " " + pluralStringResource(R.plurals.completamos_n_reservas, completadas, completadas) else "",
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                         color = BEPrimaryDark, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -253,13 +290,18 @@ fun PerfilScreen(navController: NavController) {
 
             Button(
                 onClick = {
-                    if (userId != null && fullName.isNotBlank()) {
+                    val fecha = if (nacimiento.isBlank()) "" else fechaIso(nacimiento)
+                    if (fecha == null) errorAlGuardar = texto(R.string.fecha_de_nacimiento_invalida)
+                    else if (userId != null && fullName.isNotBlank()) scope.launch {
                         guardando = true
-                        db.collection("users").document(userId)
-                            .set(mapOf("fullname" to fullName.trim(),
-                                "email" to (user?.email ?: "")), SetOptions.merge())
-                            .addOnSuccessListener { guardando = false; guardado = true }
-                            .addOnFailureListener { guardando = false }
+                        errorAlGuardar = null
+                        runCatching {
+                            db.collection("users").document(userId)
+                                .set(mapOf("fullname" to fullName.trim(), "email" to (user?.email ?: "")), SetOptions.merge()).await()
+                            FirestoreRepository.guardarViajero(userId, Viajero(dni.trim(), fecha)).size
+                        }.onSuccess { guardado = it }
+                            .onFailure { errorAlGuardar = texto(R.string.no_se_pudieron_guardar_tus_datos) }
+                        guardando = false
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -333,27 +375,6 @@ fun PerfilScreen(navController: NavController) {
                 border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimary.copy(0.5f))
             ) { Text(stringResource(R.string.enviar_una_queja_o_reclamo), fontWeight = FontWeight.SemiBold) }
 
-            // Idioma preferido (RF-02): queda en el perfil y en este teléfono
-            Text(stringResource(R.string.idioma_app), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Idioma.ESPANOL to "Español", Idioma.INGLES to "English").forEach { (codigo, nombre) ->
-                    val elegido = stringResource(R.string.codigo_idioma) == codigo
-                    FilterChip(
-                        selected = elegido,
-                        onClick = {
-                            if (!elegido) scope.launch {
-                                Idioma.guardar(context, codigo)
-                                // Sin conexión queda en cola; no se espera para cambiar la pantalla
-                                if (userId != null) withTimeoutOrNull(1500) {
-                                    runCatching { FirestoreRepository.guardarIdioma(userId, codigo) }
-                                }
-                                (context as? Activity)?.recreate()
-                            }
-                        },
-                        label = { Text(nombre) }
-                    )
-                }
-            }
             aviso?.let { Text(it, color = BESuccess, style = MaterialTheme.typography.bodySmall) }
 
             OutlinedButton(

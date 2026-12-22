@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bairesessence.data.firebase.CupoInsuficienteException
 import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.data.model.Viajero
+import com.example.bairesessence.data.model.completarTitular
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,8 +32,19 @@ class ReservasViewModel : ViewModel() {
 
     private var currentUserId: String? = null
 
+    /** Datos del perfil; null hasta que se leen. */
+    private val _viajero = MutableStateFlow<Viajero?>(null)
+    val viajero: StateFlow<Viajero?> = _viajero.asStateFlow()
+
+    private val _aviso = MutableStateFlow<String?>(null)
+    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+    fun clearAviso() { _aviso.value = null }
+
     fun cargar(uid: String) {
         currentUserId = uid
+        viewModelScope.launch {
+            _viajero.value = runCatching { FirestoreRepository.fetchViajero(uid) }.getOrNull()
+        }
         viewModelScope.launch {
             // Al volver del detalle se actualiza sin tapar la lista
             _cargando.value = _reservas.value.isEmpty()
@@ -90,9 +103,28 @@ class ReservasViewModel : ViewModel() {
                             if (r["id"] == reservaId) r.toMutableMap().apply { put("pasajeros", pasajeros) } else r
                         }
                     }
+                    guardarEnPerfil(pasajeros.firstOrNull())
                 }
                 .onFailure { _mutacionError.value = texto(R.string.no_se_pudieron_guardar_los_pasajeros) }
         }
+    }
+
+    // Si el perfil no tiene los datos del titular, quedan los que cargó en la reserva,
+    // y con ellos se completan las otras pendientes.
+    private suspend fun guardarEnPerfil(titular: Map<String, Any>?) {
+        val uid = currentUserId ?: return
+        val datos = Viajero(titular?.get("dni") as? String ?: "", titular?.get("fechaNacimiento") as? String ?: "")
+        if (_viajero.value?.dni?.isBlank() != true || datos.dni.isBlank()) return
+        val completadas = runCatching { FirestoreRepository.guardarViajero(uid, datos) }.getOrNull() ?: return
+        _viajero.value = datos
+        _reservas.update { lista ->
+            lista.map { r ->
+                if (r["id"] !in completadas) return@map r
+                val pasajeros = (r["pasajeros"] as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()
+                r + ("pasajeros" to listOf(completarTitular(pasajeros.firstOrNull(), r["fullname"] as? String ?: "", datos)) + pasajeros.drop(1))
+            }
+        }
+        _aviso.value = texto(R.string.guardamos_tus_datos_en_tu_perfil)
     }
 
     fun confirmarReserva(reservaId: String) {

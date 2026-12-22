@@ -41,6 +41,7 @@ import com.example.bairesessence.core.ui.components.BottomBar
 import com.example.bairesessence.core.ui.components.DateRangePickerDialog
 import com.example.bairesessence.core.ui.components.ServicioCard
 import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
+import com.example.bairesessence.core.ui.screens.paquetes.TarjetaPaquete
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.example.bairesessence.data.model.Servicio
@@ -67,6 +68,7 @@ fun CatalogoScreen(
     val cargando by homeVm.cargando.collectAsState()
     val fetchError by homeVm.fetchError.collectAsState()
     val favoritoIds by homeVm.favoritoIds.collectAsState()
+    val paquetes by homeVm.paquetes.collectAsState()
     var busqueda by remember { mutableStateOf("") }
     var mostrarCarrito by remember { mutableStateOf(false) }
 
@@ -314,7 +316,7 @@ fun CatalogoScreen(
                             }
                         }
                     } else {
-                        item {
+                        if (paquetes.isNotEmpty()) item {
                             Row(
                                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -331,6 +333,16 @@ fun CatalogoScreen(
                                     Spacer(Modifier.width(4.dp))
                                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
                                         tint = BEPrimary, modifier = Modifier.size(14.dp))
+                                }
+                            }
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(paquetes, key = { it.first.id }) { (paquete, actividades) ->
+                                    TarjetaPaquete(paquete, actividades, Modifier.width(260.dp), compacta = true) {
+                                        navController.navigate("paquete_detalle/${paquete.id}")
+                                    }
                                 }
                             }
                         }

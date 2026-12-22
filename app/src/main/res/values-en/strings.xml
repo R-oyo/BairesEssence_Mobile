@@ -9,7 +9,6 @@
     <string name="agregar_familiar">Add family member</string>
     <string name="agregar_fechas_de_viaje">Add travel dates</string>
     <string name="agregar_otro_acompanante">+ Add another companion</string>
-    <string name="agregar_paquete_al_carrito">Add package to cart</string>
     <string name="agregar_pasajero">+ Add traveler</string>
     <string name="aplicar">Apply</string>
     <string name="aun_no_tenes_actividades">No activities yet</string>
@@ -75,7 +74,6 @@
     <string name="enviar_resena">Submit review</string>
     <string name="enviar_una_queja_o_reclamo">Send a complaint</string>
     <string name="equipo">Team</string>
-    <string name="error_al_cargar_el_paquete">Could not load the package</string>
     <string name="error_al_cargar_experiencias">Could not load experiences</string>
     <string name="error_al_cargar_favoritos">Could not load favorites</string>
     <string name="error_al_cargar_paquetes">Could not load packages</string>
@@ -166,7 +164,6 @@
     <string name="pagar_con_paypal">Pay with PayPal</string>
     <string name="pago_confirmado">Payment confirmed!</string>
     <string name="paquete">Package</string>
-    <string name="paquete_agregado_al_carrito">Package added to cart</string>
     <string name="paquete_no_encontrado">Package not found</string>
     <string name="paquetes_especiales">Special packages</string>
     <string name="pasajeros">Travelers</string>
@@ -180,8 +177,6 @@
     <string name="por_persona">per person</string>
     <string name="precio_consultar">On request</string>
     <string name="presiona_el_corazon_en_cualquier_experiencia">Tap the heart on any experience to save it here.</string>
-    <string name="pronto_tendremos_paquetes_especiales_para_vos">Special packages are coming soon.</string>
-    <string name="proximas_reservas">Upcoming bookings</string>
     <string name="que_incluye">What\'s included?</string>
     <string name="quedo_pendiente_en_mis_reservas_completa">It is pending. In My Bookings, add the travelers and confirm your part so the guide can approve it.</string>
     <string name="queja_aplicacion">Website or app</string>
@@ -225,7 +220,6 @@
     <string name="todavia_no_hay_resenas_para_esta">No reviews yet for this experience.</string>
     <string name="total">Total</string>
     <string name="total_a_pagar">Total to pay</string>
-    <string name="total_del_paquete">Package total</string>
     <string name="total_estimado">Estimated total</string>
     <string name="tours_gastronomia_cultura_y_experiencias_unicas">Tours, food, transfers and experiences. You choose, you book and the guide confirms.</string>
     <string name="tu_carrito_esta_vacio">Your cart is empty</string>
@@ -298,5 +292,54 @@
     <plurals name="quedan_lugares">
         <item quantity="one">%1$d spot left</item>
         <item quantity="other">%1$d spots left</item>
+    </plurals>
+    <string name="o">or</string>
+    <string name="documento">ID or passport</string>
+    <string name="nacimiento">Date of birth</string>
+    <string name="formato_fecha">dd/mm/yyyy</string>
+    <string name="ayuda_datos_viajero">We use your ID and date of birth to fill in your bookings, so you don\'t have to enter them each time.</string>
+    <string name="fecha_de_nacimiento_invalida">Enter your date of birth as dd/mm/yyyy.</string>
+    <string name="no_se_pudieron_guardar_tus_datos">We couldn\'t save your details. Please try again.</string>
+    <string name="guardamos_tus_datos_en_tu_perfil">We saved your details to your profile and filled in your other bookings.</string>
+    <string name="recomendados_por_baires">Recommended by Baires Essence</string>
+    <string name="recomendados_por_baires_texto">Combinations from different agencies, picked by us.</string>
+    <string name="todo_lo_de_una_agencia">Everything from one agency</string>
+    <string name="todo_lo_de_una_agencia_texto">All the activities of each agency in a single package.</string>
+    <string name="paquete_de">By %1$s</string>
+    <string name="n_de_descuento">%1$d%% off</string>
+    <string name="si_quitas_una_se_pierde">If you remove one of its activities, you lose the discount.</string>
+    <string name="descuento_del_paquete">Package discount</string>
+    <string name="reservar_paquete">Book the package</string>
+    <string name="elegir_fechas_del_viaje">Pick your travel dates</string>
+    <string name="elegi_fechas_y_proponemos">Pick your dates and we\'ll suggest a day and time for each one.</string>
+    <string name="agenda_que_proponemos">This is the schedule we suggest. You can change any day or time.</string>
+    <string name="cuantos_son">How many people?</string>
+    <string name="viaje_de">Trip: %1$s</string>
+    <string name="falta_elegir_dia">Day not chosen yet</string>
+    <string name="abrir_viaje">Show the schedule</string>
+    <string name="cerrar_viaje">Hide the schedule</string>
+    <plurals name="n_actividades">
+        <item quantity="one">%d activity</item>
+        <item quantity="other">%d activities</item>
+    </plurals>
+    <plurals name="n_reservas">
+        <item quantity="one">%d booking</item>
+        <item quantity="other">%d bookings</item>
+    </plurals>
+    <plurals name="desde_n_dias">
+        <item quantity="one">from %d day</item>
+        <item quantity="other">from %d days</item>
+    </plurals>
+    <plurals name="hacen_falta_n_dias">
+        <item quantity="one">They all fit in %d day.</item>
+        <item quantity="other">You need %d days to fit them all.</item>
+    </plurals>
+    <plurals name="falta_dia_de_n">
+        <item quantity="one">%d activity still needs a day or time.</item>
+        <item quantity="other">%d activities still need a day or time.</item>
+    </plurals>
+    <plurals name="completamos_n_reservas">
+        <item quantity="one">We also filled in %d pending booking.</item>
+        <item quantity="other">We also filled in %d pending bookings.</item>
     </plurals>
 </resources>

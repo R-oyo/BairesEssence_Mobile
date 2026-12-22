@@ -2,7 +2,10 @@ package com.example.bairesessence.core.ui.screens.carrito
 
 import androidx.lifecycle.ViewModel
 import com.example.bairesessence.data.model.ItemCarrito
+import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.ResumenReserva
+import com.example.bairesessence.data.model.completoEn
+import com.example.bairesessence.data.model.preciosFinales
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,8 +14,14 @@ import kotlinx.coroutines.flow.update
 data class CarritoState(
     val items: List<ItemCarrito> = emptyList(),
     val checkin: String = "",
-    val checkout: String = ""
-)
+    val checkout: String = "",
+    val paquete: Paquete? = null // hay uno por reserva
+) {
+    /** Precio por persona de cada experiencia, con el descuento del paquete. */
+    val precios: Map<String, Double> get() = preciosFinales(items.associate { it.servicioId to it.precio }, paquete)
+    val total: Double get() = precios.let { p -> items.sumOf { p.getValue(it.servicioId) * it.personas } }
+    val ahorro: Double get() = items.sumOf { it.subtotal } - total
+}
 
 class CarritoViewModel : ViewModel() {
 
@@ -34,8 +43,20 @@ class CarritoViewModel : ViewModel() {
         }
     }
 
+    /** Si ya había otro paquete, lo cambia; las actividades sueltas quedan. */
+    fun agregarPaquete(paquete: Paquete, items: List<ItemCarrito>) {
+        _state.update { s ->
+            val salen = s.paquete?.servicios.orEmpty() + paquete.servicios
+            s.copy(paquete = paquete, items = items + s.items.filter { it.servicioId !in salen })
+        }
+    }
+
+    /** Sin una de sus actividades, el paquete pierde el descuento. */
     fun quitarItem(servicioId: String) {
-        _state.update { it.copy(items = it.items.filter { i -> i.servicioId != servicioId }) }
+        _state.update { s ->
+            val items = s.items.filter { it.servicioId != servicioId }
+            s.copy(items = items, paquete = s.paquete?.takeIf { it.completoEn(items.map(ItemCarrito::servicioId)) })
+        }
     }
 
     fun actualizarPersonas(servicioId: String, personas: Int) {
@@ -66,7 +87,7 @@ class CarritoViewModel : ViewModel() {
         limpiar()
     }
 
-    fun limpiar() { _state.update { it.copy(items = emptyList()) } }
+    fun limpiar() { _state.update { it.copy(items = emptyList(), paquete = null) } }
 
-    val total: Double get() = _state.value.items.sumOf { it.subtotal }
+    val total: Double get() = _state.value.total
 }

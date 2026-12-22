@@ -16,12 +16,13 @@ object Idioma {
 
     private const val PREFS = "idioma"
     private const val CLAVE = "codigo"
+    private const val AL_PERFIL = "pasarAlPerfil"
 
     // Recursos ya traducidos, para textos que se arman fuera de un @Composable
     internal var recursos: Resources? = null
         private set
 
-    /** La web guarda también fr, pt e it: para la app son inglés. */
+    /** Los perfiles viejos pueden tener fr, pt o it: para la app son inglés. */
     fun normalizar(codigo: String?): String =
         if (codigo.orEmpty().lowercase(Locale.ROOT).startsWith(ESPANOL)) ESPANOL else INGLES
 
@@ -29,11 +30,18 @@ object Idioma {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CLAVE, null)
             ?: normalizar(Resources.getSystem().configuration.locales[0].language)
 
-    /** Después de guardar hay que recrear la Activity para que se aplique. */
-    fun guardar(context: Context, codigo: String) {
+    /**
+     * Después de guardar hay que recrear la Activity para que se aplique.
+     * [pasarAlPerfil]: se eligió antes de iniciar sesión, así que al entrar manda
+     * sobre el del perfil.
+     */
+    fun guardar(context: Context, codigo: String, pasarAlPerfil: Boolean = false) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(CLAVE, normalizar(codigo)).commit()
+            .edit().putString(CLAVE, normalizar(codigo)).putBoolean(AL_PERFIL, pasarAlPerfil).commit()
     }
+
+    fun faltaPasarAlPerfil(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(AL_PERFIL, false)
 
     /** Contexto con el idioma elegido; se usa en attachBaseContext. */
     fun aplicar(base: Context): Context {
