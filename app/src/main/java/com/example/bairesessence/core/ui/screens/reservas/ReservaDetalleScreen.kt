@@ -33,6 +33,7 @@ import com.example.bairesessence.core.ui.components.DateRangePickerDialog
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.model.datoFaltante
 import com.example.bairesessence.data.model.rangoLegible
+import com.example.bairesessence.data.model.reservaVencida
 import com.google.firebase.auth.FirebaseAuth
 
 private enum class Dialogo { FECHAS, PERSONAS, PASAJEROS, CONFIRMAR, CANCELAR, RESENA }
@@ -101,7 +102,7 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
             if (estado == "cancelada") AvisoEstado(reserva, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
             else {
                 Pasos(estado)
-                if (estado == "confirmada_usuario" || estado == "confirmada")
+                if (estado == "confirmada_usuario" || estado == "confirmada" || reservaVencida(reserva))
                     AvisoEstado(reserva, Modifier.padding(horizontal = 16.dp))
             }
 
@@ -240,9 +241,13 @@ private fun AccesoDirecto(icono: ImageVector, texto: String, modifier: Modifier,
 private fun AccionPrincipal(reserva: Map<String, Any>, onDialogo: (Dialogo) -> Unit, onPagar: () -> Unit) {
     val total = reserva.totalFormateado()
     val faltante = datoFaltante(reserva)
-    val (texto, accion) = when (reserva["estado"] as? String ?: "pendiente") {
+    val estado = reserva["estado"] as? String ?: "pendiente"
+    val vencida = reservaVencida(reserva)
+    if (vencida && estado != "pendiente") return
+    val (texto, accion) = when (estado) {
         "pendiente" ->
-            if (faltante != null) stringResource(R.string.completar_datos) to { onDialogo(Dialogo.PASAJEROS) }
+            if (vencida) stringResource(R.string.cambiar_fechas) to { onDialogo(Dialogo.FECHAS) }
+            else if (faltante != null) stringResource(R.string.completar_datos) to { onDialogo(Dialogo.PASAJEROS) }
             else stringResource(R.string.confirmar_mi_parte) to { onDialogo(Dialogo.CONFIRMAR) }
         "confirmada" -> (if (total != null) stringResource(R.string.pagar_monto, total) else stringResource(R.string.pagar)) to onPagar
         "pagada", "finalizada" -> stringResource(R.string.dejar_resena) to { onDialogo(Dialogo.RESENA) }

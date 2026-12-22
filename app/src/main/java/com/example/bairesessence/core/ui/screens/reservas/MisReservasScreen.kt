@@ -35,6 +35,7 @@ import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.model.DatoFaltante
 import com.example.bairesessence.data.model.datoFaltante
 import com.example.bairesessence.data.model.rangoLegible
+import com.example.bairesessence.data.model.reservaVencida
 import com.google.firebase.auth.FirebaseAuth
 
 /** Los "servicios" de una reserva como los guarda Firestore. */
@@ -184,14 +185,17 @@ private fun TarjetaReserva(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ancho = Modifier.weight(1f)
-                when (estado) {
-                    "pendiente" -> BotonPrincipal(
+                when {
+                    reservaVencida(reserva) -> if (estado == "pendiente")
+                        BotonPrincipal(stringResource(R.string.cambiar_fechas), ancho, onDetalle)
+                    else BotonSecundario(stringResource(R.string.ver_detalle), ancho, onDetalle)
+                    estado == "pendiente" -> BotonPrincipal(
                         stringResource(if (datoFaltante(reserva) != null) R.string.completar_datos else R.string.revisar_y_confirmar),
                         ancho, onDetalle)
-                    "confirmada" -> BotonPrincipal(
+                    estado == "confirmada" -> BotonPrincipal(
                         if (total != null) stringResource(R.string.pagar_monto, total) else stringResource(R.string.pagar),
                         ancho, onPagar)
-                    "pagada", "finalizada" -> BotonSecundario(stringResource(R.string.dejar_resena), ancho, onResena)
+                    estado == "pagada" || estado == "finalizada" -> BotonSecundario(stringResource(R.string.dejar_resena), ancho, onResena)
                     else -> BotonSecundario(stringResource(R.string.ver_detalle), ancho, onDetalle)
                 }
                 BotonIcono(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.chat_con_equipo), onChat)
@@ -214,13 +218,16 @@ internal fun AvisoEstado(reserva: Map<String, Any>, modifier: Modifier = Modifie
     val estado = reserva["estado"] as? String ?: "pendiente"
     val motivo = (reserva["motivoCancelacion"] as? String)?.takeIf { it.isNotBlank() }
     val faltante = datoFaltante(reserva)
-    val (texto, fondo, color) = when (estado) {
-        "pendiente" -> Triple(
+    val vencida = reservaVencida(reserva)
+    val (texto, fondo, color) = when {
+        vencida && estado == "pendiente" -> Triple(stringResource(R.string.aviso_vencida_pendiente), BEAvisoFondo, BEAvisoTexto)
+        vencida -> Triple(stringResource(R.string.aviso_vencida), BESurfaceVar, BETextSecond)
+        estado == "pendiente" -> Triple(
             if (faltante != null) textoFaltante(faltante) else stringResource(R.string.datos_completos_falta_confirmar),
             BEAvisoFondo, BEAvisoTexto)
-        "confirmada_usuario" -> Triple(stringResource(R.string.aviso_esperando_guia), BESurfaceVar, BETextSecond)
-        "confirmada" -> Triple(stringResource(R.string.aviso_ya_podes_pagar), BEExitoFondo, BEExitoTexto)
-        "cancelada" -> Triple(
+        estado == "confirmada_usuario" -> Triple(stringResource(R.string.aviso_esperando_guia), BESurfaceVar, BETextSecond)
+        estado == "confirmada" -> Triple(stringResource(R.string.aviso_ya_podes_pagar), BEExitoFondo, BEExitoTexto)
+        estado == "cancelada" -> Triple(
             stringResource(R.string.cancelada) + (motivo?.let { ": $it" } ?: ""), BEError.copy(0.08f), BEErrorTexto)
         else -> Triple(stringResource(etiquetaEstado(estado)), BEExitoFondo, BEExitoTexto)
     }

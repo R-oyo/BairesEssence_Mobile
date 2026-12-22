@@ -8,6 +8,7 @@ import com.example.bairesessence.data.model.isoUtc
 import com.example.bairesessence.data.model.linkWhatsapp
 import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservaTerminada
+import com.example.bairesessence.data.model.reservaVencida
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -64,6 +65,15 @@ class ReservaTest {
         assertEquals(DatoFaltante.NOMBRE, datoFaltante(con(mapOf("nombre" to "", "dni" to "1"))))
         assertEquals(DatoFaltante.DNI, datoFaltante(con(mapOf("nombre" to "Ana", "dni" to " "))))
         assertNull(datoFaltante(con(mapOf("nombre" to "Ana", "dni" to "1"), mapOf("nombre" to ""))))
+    }
+
+    @Test
+    fun `una reserva sin pagar con fecha pasada esta vencida`() {
+        fun con(estado: String, checkout: String) = mapOf<String, Any>("estado" to estado, "checkout" to checkout)
+        assertTrue(reservaVencida(con("confirmada", "2026-12-20"), hoy))
+        assertFalse(reservaVencida(con("confirmada", "2026-12-21"), hoy))
+        assertFalse(reservaVencida(con("pagada", "2026-12-20"), hoy))
+        assertFalse(reservaVencida(con("cancelada", "2026-12-20"), hoy))
     }
 
     @Test

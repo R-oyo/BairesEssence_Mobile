@@ -281,6 +281,9 @@
     <string name="titulo_y_mas">%1$s and %2$d more</string>
     <string name="tu_comentario">Your comment</string>
     <string name="tus_datos">Your details</string>
+    <string name="aviso_vencida">The travel date has passed.</string>
+    <string name="aviso_vencida_pendiente">The date has passed. Choose another or cancel the booking.</string>
+    <string name="cambiar_fechas">Change dates</string>
     <plurals name="n_personas">
         <item quantity="one">%1$d person</item>
         <item quantity="other">%1$d people</item>

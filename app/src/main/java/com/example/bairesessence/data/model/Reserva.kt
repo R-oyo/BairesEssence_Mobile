@@ -23,6 +23,11 @@ fun reservaTerminada(checkout: String?, hoy: String = hoyIso()): Boolean {
     return iso < hoy
 }
 
+/** true si el viaje ya pasó y la reserva nunca llegó a pagarse. */
+fun reservaVencida(reserva: Map<String, Any>, hoy: String = hoyIso()): Boolean =
+    (reserva["estado"] as? String ?: "pendiente") in listOf("pendiente", "confirmada_usuario", "confirmada") &&
+        reservaTerminada(reserva["checkout"] as? String, hoy)
+
 /** Fecha de Firestore -> "yyyy-MM-dd" en UTC: el panel la guarda a medianoche UTC y en hora local se corre un día. */
 fun isoUtc(fecha: Date?): String? = fecha?.let {
     SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(it)
