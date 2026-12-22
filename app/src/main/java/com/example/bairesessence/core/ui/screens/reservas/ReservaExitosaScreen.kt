@@ -60,7 +60,7 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimaryLight),
                     border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimaryLight)
-                ) { Text(stringResource(R.string.whatsapp_con, item.title), maxLines = 1) }
+                ) { Text(stringResource(R.string.whatsapp_con, item.titulo(stringResource(R.string.codigo_idioma))), maxLines = 1) }
             }
             Spacer(Modifier.height(40.dp))
             Button(

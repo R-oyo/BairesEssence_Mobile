@@ -2,6 +2,8 @@ package com.example.bairesessence
 
 import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.data.model.ItemCarrito
+import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.paraCarrito
 import com.example.bairesessence.data.model.Oferta
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,5 +107,14 @@ class CarritoViewModelTest {
         assertTrue(vm.state.value.items.isEmpty())
         assertEquals("a", vm.ultimaReserva?.items?.single()?.servicioId)
         assertEquals("2026-12-05", vm.ultimaReserva?.checkout)
+    }
+
+    @Test
+    fun `el carrito muestra el titulo en ingles y la reserva guarda el original`() {
+        val item = Servicio(id = "s1", title = "Safari Urbano", title_en = "Urban Safari").paraCarrito()
+        assertEquals("Urban Safari", item.titulo("en"))
+        assertEquals("Safari Urbano", item.titulo("es"))
+        assertEquals("Safari Urbano", item.title)
+        assertEquals("Barracas", Servicio(id = "s2", title = "Barracas").paraCarrito().titulo("en"))
     }
 }

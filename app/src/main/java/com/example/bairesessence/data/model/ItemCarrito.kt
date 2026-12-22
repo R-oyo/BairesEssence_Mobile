@@ -12,8 +12,12 @@ data class ItemCarrito(
     val whatsapp: String = "",
     val oferta: Oferta = Oferta(),
     val fecha: String = "", // día de la actividad, "yyyy-MM-dd"
-    val horario: String = "" // "HH:mm"
+    val horario: String = "", // "HH:mm"
+    val tituloEn: String = ""
 ) {
+    /** Para mostrar. La reserva guarda `title`, que es el que leen la empresa y el panel. */
+    fun titulo(idioma: String) = if (idioma == "en" && tituloEn.isNotBlank()) tituloEn else title
+
     /** Día y horario elegidos, si valen para el viaje. */
     fun diaPara(checkin: String, checkout: String) = oferta.diaPara(fecha, checkin, checkout)
     val horarioElegido: String get() = oferta.horarioPara(horario)
@@ -28,6 +32,6 @@ fun Servicio.paraCarrito(personas: Int = 1) = ItemCarrito(
     servicioId = id, title = title, image = image,
     precio = precio, lat = lat, lng = lng,
     ubicacion = ubicacion, personas = personas,
-    whatsapp = whatsapp, oferta = oferta
+    whatsapp = whatsapp, oferta = oferta, tituloEn = titulo("en")
 )
 

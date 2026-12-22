@@ -89,7 +89,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                 // Dos renglones: con los botones de 48 dp en uno solo no entra el título
                                 Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 4.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(item.title, style = MaterialTheme.typography.bodyMedium,
+                                        Text(item.titulo(stringResource(R.string.codigo_idioma)), style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                             color = BETextPrimary, modifier = Modifier.weight(1f))
                                         IconButton(onClick = { carritoVm.quitarItem(item.servicioId); error = null }) {
@@ -217,7 +217,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                 // Mismo control que la web antes de reservar
                                 carritoVm.fueraDeFecha().isNotEmpty() -> error = texto(
                                     R.string.no_disponible_en_tus_fechas,
-                                    carritoVm.fueraDeFecha().joinToString(", ") { it.title })
+                                    carritoVm.fueraDeFecha().joinToString(", ") { it.titulo(texto(R.string.codigo_idioma)) })
                                 carritoVm.faltaElegir() -> error = texto(R.string.elegi_dia_y_horario)
                                 else -> { error = null; paso = 1 }
                             }
@@ -246,7 +246,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             }
                             if (yaReservados.isNotEmpty()) {
                                 val nombres = state.items.filter { it.servicioId in yaReservados }
-                                    .joinToString(", ") { it.title }
+                                    .joinToString(", ") { it.titulo(texto(R.string.codigo_idioma)) }
                                 error = texto(R.string.ya_reservado, nombres)
                                 guardando = false
                                 return@launch
