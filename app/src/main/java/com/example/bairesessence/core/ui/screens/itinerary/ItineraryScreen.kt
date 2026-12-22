@@ -27,6 +27,7 @@ import com.example.bairesessence.core.ui.components.BottomBar
 import com.example.bairesessence.core.ui.components.etiquetaEstado
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.data.model.cuandoEs
 import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservasDelItinerario
 import com.google.firebase.auth.FirebaseAuth
@@ -178,7 +179,8 @@ fun ItineraryScreen(navController: NavController) {
                                     if (!svcs.isNullOrEmpty()) {
                                         Spacer(Modifier.height(6.dp))
                                         svcs.forEach { s ->
-                                            Text("• ${s["title"] ?: stringResource(R.string.experiencia)}",
+                                            Text("• ${s["title"] ?: stringResource(R.string.experiencia)}" +
+                                                (cuandoEs(s, stringResource(R.string.codigo_idioma))?.let { " · $it" } ?: ""),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = BETextSecond)
                                         }

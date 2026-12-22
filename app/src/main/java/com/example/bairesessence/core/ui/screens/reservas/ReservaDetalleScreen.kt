@@ -31,12 +31,14 @@ import androidx.navigation.NavController
 import com.example.bairesessence.R
 import com.example.bairesessence.core.ui.components.DateRangePickerDialog
 import com.example.bairesessence.core.ui.theme.*
+import com.example.bairesessence.data.model.DatoFaltante
+import com.example.bairesessence.data.model.cuandoEs
 import com.example.bairesessence.data.model.datoFaltante
 import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservaVencida
 import com.google.firebase.auth.FirebaseAuth
 
-private enum class Dialogo { FECHAS, PERSONAS, PASAJEROS, CONFIRMAR, CANCELAR, RESENA }
+private enum class Dialogo { FECHAS, EXPERIENCIAS, PASAJEROS, CONFIRMAR, CANCELAR, RESENA }
 
 /** Todo lo de una reserva: en qué paso está, sus datos y la acción que sigue. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,21 +117,26 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
                         stringResource(R.string.codigo_idioma)),
                     accion = stringResource(R.string.cambiar).takeIf { editable }
                 ) { dialogo = Dialogo.FECHAS }
+                val faltante = datoFaltante(reserva).takeIf { editable }
+                val faltaFecha = faltante == DatoFaltante.FECHA
+                val faltaPasajero = faltante != null && !faltaFecha
+                val idioma = stringResource(R.string.codigo_idioma)
                 FilaDato(
                     stringResource(R.string.experiencias),
                     reserva.servicios().map { s ->
                         val n = s.personas()
-                        "${s["title"] ?: stringResource(R.string.experiencia)}: ${pluralStringResource(R.plurals.n_personas, n, n)}"
+                        "${s["title"] ?: stringResource(R.string.experiencia)}: ${pluralStringResource(R.plurals.n_personas, n, n)}" +
+                            (cuandoEs(s, idioma)?.let { " · $it" } ?: "")
                     }.joinToString("\n") + (reserva.totalFormateado()?.let { "\n" + stringResource(R.string.total) + ": " + it } ?: ""),
-                    accion = stringResource(R.string.cambiar).takeIf { editable }
-                ) { dialogo = Dialogo.PERSONAS }
-                val faltante = datoFaltante(reserva).takeIf { editable }
+                    accion = stringResource(if (faltaFecha) R.string.completar else R.string.cambiar).takeIf { editable },
+                    aviso = if (faltaFecha) textoFaltante(DatoFaltante.FECHA) else null
+                ) { dialogo = Dialogo.EXPERIENCIAS }
                 FilaDato(
                     stringResource(R.string.pasajeros),
-                    if (faltante != null) textoFaltante(faltante)
+                    if (faltaPasajero) textoFaltante(faltante!!)
                     else pasajerosDe(reserva).mapNotNull { (it["nombre"] as? String)?.takeIf(String::isNotBlank) }.joinToString("\n"),
-                    accion = stringResource(if (faltante != null) R.string.completar else R.string.cambiar).takeIf { editable },
-                    falta = faltante != null
+                    accion = stringResource(if (faltaPasajero) R.string.completar else R.string.cambiar).takeIf { editable },
+                    falta = faltaPasajero
                 ) { dialogo = Dialogo.PASAJEROS }
                 (reserva["comentario"] as? String)?.takeIf { it.isNotBlank() }?.let {
                     FilaDato(stringResource(R.string.tu_comentario), it, accion = null) {}
@@ -205,7 +212,9 @@ private fun Pasos(estado: String) {
 }
 
 @Composable
-private fun FilaDato(titulo: String, valor: String, accion: String?, falta: Boolean = false, onClick: () -> Unit) {
+private fun FilaDato(
+    titulo: String, valor: String, accion: String?, falta: Boolean = false, aviso: String? = null, onClick: () -> Unit
+) {
     HorizontalDivider(color = BEBorder)
     Surface(onClick = onClick, enabled = accion != null, color = BESurface) {
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
@@ -215,6 +224,8 @@ private fun FilaDato(titulo: String, valor: String, accion: String?, falta: Bool
                 Text(valor, style = MaterialTheme.typography.bodyLarge,
                     color = if (falta) BEAvisoTexto else BETextPrimary,
                     fontWeight = if (falta) FontWeight.Medium else FontWeight.Normal)
+                if (aviso != null) Text(aviso, style = MaterialTheme.typography.bodyLarge,
+                    color = BEAvisoTexto, fontWeight = FontWeight.Medium)
             }
             if (accion != null) {
                 Spacer(Modifier.width(12.dp))
@@ -248,7 +259,9 @@ private fun AccionPrincipal(reserva: Map<String, Any>, onDialogo: (Dialogo) -> U
     val (texto, accion) = when (estado) {
         "pendiente" ->
             if (vencida) stringResource(R.string.cambiar_fechas) to { onDialogo(Dialogo.FECHAS) }
-            else if (faltante != null) stringResource(R.string.completar_datos) to { onDialogo(Dialogo.PASAJEROS) }
+            else if (faltante != null) stringResource(R.string.completar_datos) to {
+                onDialogo(if (faltante == DatoFaltante.FECHA) Dialogo.EXPERIENCIAS else Dialogo.PASAJEROS)
+            }
             else stringResource(R.string.confirmar_mi_parte) to { onDialogo(Dialogo.CONFIRMAR) }
         "confirmada" -> (if (total != null) stringResource(R.string.pagar_monto, total) else stringResource(R.string.pagar)) to onPagar
         "pagada", "finalizada" -> stringResource(R.string.dejar_resena) to { onDialogo(Dialogo.RESENA) }
@@ -275,7 +288,9 @@ private fun DialogosReserva(
             onConfirm = { ci, co -> vm.actualizarFechas(reservaId, ci, co); onCerrar() },
             onDismiss = onCerrar
         )
-        Dialogo.PERSONAS -> PasajerosDialog(
+        Dialogo.EXPERIENCIAS -> ExperienciasDialog(
+            checkin = reserva["checkin"] as? String ?: "",
+            checkout = reserva["checkout"] as? String ?: "",
             servicios = reserva.servicios().map { s ->
                 mapOf(
                     "id"       to (s["id"] as? String ?: ""),
@@ -286,7 +301,6 @@ private fun DialogosReserva(
                     "lat"      to (s["lat"] ?: 0.0),
                     "lng"      to (s["lng"] ?: 0.0)
                 ) + listOf("fecha", "horario").mapNotNull { k ->
-                    // Los carga la web; sin esto se perdían al cambiar la cantidad
                     (s[k] as? String)?.let { k to it }
                 }
             },

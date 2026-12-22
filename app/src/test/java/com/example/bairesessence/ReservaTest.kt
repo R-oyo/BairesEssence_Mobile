@@ -2,6 +2,7 @@ package com.example.bairesessence
 
 import com.example.bairesessence.data.model.DatoFaltante
 import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.cuandoEs
 import com.example.bairesessence.data.model.datoFaltante
 import com.example.bairesessence.data.model.fechasSeCruzan
 import com.example.bairesessence.data.model.isoUtc
@@ -79,6 +80,26 @@ class ReservaTest {
         assertEquals(DatoFaltante.NOMBRE, datoFaltante(con(mapOf("nombre" to "", "dni" to "1"))))
         assertEquals(DatoFaltante.DNI, datoFaltante(con(mapOf("nombre" to "Ana", "dni" to " "))))
         assertNull(datoFaltante(con(mapOf("nombre" to "Ana", "dni" to "1"), mapOf("nombre" to ""))))
+    }
+
+    @Test
+    fun `cada actividad necesita un dia dentro del viaje`() {
+        fun con(vararg fechas: String) = mapOf<String, Any>(
+            "checkin" to "2026-12-28", "checkout" to "2026-12-30",
+            "servicios" to fechas.map { mapOf("title" to "Tour", "fecha" to it) },
+            "pasajeros" to listOf(mapOf("nombre" to "Ana", "dni" to "1"))
+        )
+        assertNull(datoFaltante(con("2026-12-28", "2026-12-30")))
+        assertEquals(DatoFaltante.FECHA, datoFaltante(con("2026-12-28", "")))
+        assertEquals(DatoFaltante.FECHA, datoFaltante(con("2027-01-05")))
+        assertEquals(DatoFaltante.FECHA, datoFaltante(con("2026-12-28") - "servicios" + ("servicios" to listOf(mapOf("title" to "Tour")))))
+    }
+
+    @Test
+    fun `el dia y la hora de la actividad se leen juntos`() {
+        assertEquals("28 dic · 21:00", cuandoEs(mapOf("fecha" to "2026-12-28", "horario" to "21:00"), "es"))
+        assertEquals("Dec 28", cuandoEs(mapOf("fecha" to "2026-12-28"), "en"))
+        assertNull(cuandoEs(mapOf("horario" to "21:00"), "es"))
     }
 
     @Test

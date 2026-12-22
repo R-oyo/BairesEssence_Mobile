@@ -39,6 +39,26 @@ fun isoUtc(fecha: Date?): String? = fecha?.let {
     SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(it)
 }
 
+/** "yyyy-MM-dd" -> medianoche UTC en milisegundos, como lo usan los calendarios de Material; null si no es una fecha. */
+fun utcMillis(iso: String?): Long? {
+    if (iso == null || !Regex("""\d{4}-\d{2}-\d{2}""").matches(iso)) return null
+    return SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(iso)?.time
+}
+
+/** "28 dic · 21:00" de un servicio de la reserva, o null si todavía no tiene día. */
+fun cuandoEs(servicio: Map<*, *>, idioma: String): String? {
+    val fecha = (servicio["fecha"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+    val hora = (servicio["horario"] as? String)?.takeIf { it.isNotBlank() }
+    return rangoLegible(fecha, null, idioma) + (hora?.let { " · $it" } ?: "")
+}
+
+/** true si la actividad tiene día y cae dentro del viaje (al cambiar las fechas puede quedar afuera). */
+fun tieneFecha(servicio: Map<*, *>, checkin: String?, checkout: String?): Boolean {
+    val fecha = servicio["fecha"] as? String
+    if (fecha.isNullOrBlank()) return false
+    return utcMillis(checkin) == null || utcMillis(checkout) == null || fecha in checkin!!..checkout!!
+}
+
 /** "30 dic – 2 ene" / "Dec 30 – Jan 2". Lo que no es "yyyy-MM-dd" se muestra tal cual. */
 fun rangoLegible(desde: String?, hasta: String?, idioma: String): String =
     listOfNotNull(desde, hasta).filter { it.isNotBlank() }.distinct()
@@ -51,12 +71,14 @@ private fun fechaLegible(iso: String, idioma: String): String {
     return SimpleDateFormat(formato, Locale.forLanguageTag(idioma)).format(fecha).replace(".", "")
 }
 
-/** Dato del titular que falta para poder confirmar la reserva, o null si está completo. */
-enum class DatoFaltante { NOMBRE, DNI }
+/** Dato que falta para poder confirmar la reserva, o null si está completa. Lo mismo que pide la web. */
+enum class DatoFaltante { FECHA, NOMBRE, DNI }
 
 fun datoFaltante(reserva: Map<String, Any>): DatoFaltante? {
     val titular = (reserva["pasajeros"] as? List<*>)?.firstOrNull() as? Map<*, *>
+    val servicios = (reserva["servicios"] as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()
     return when {
+        servicios.any { !tieneFecha(it, reserva["checkin"] as? String, reserva["checkout"] as? String) } -> DatoFaltante.FECHA
         titular != null && (titular["nombre"] as? String).isNullOrBlank() -> DatoFaltante.NOMBRE
         (titular?.get("dni") as? String).isNullOrBlank() -> DatoFaltante.DNI
         else -> null

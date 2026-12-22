@@ -53,6 +53,7 @@ internal fun Map<String, Any>.totalFormateado(): String? =
 @Composable
 internal fun textoFaltante(faltante: DatoFaltante): String = stringResource(
     when (faltante) {
+        DatoFaltante.FECHA -> R.string.falta_fecha_actividad
         DatoFaltante.NOMBRE -> R.string.falta_nombre_titular
         DatoFaltante.DNI -> R.string.falta_dni_titular
     }

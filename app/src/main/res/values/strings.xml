@@ -290,4 +290,7 @@
         <item quantity="other">%1$d personas</item>
     </plurals>
     <string name="no_disponible_en_tus_fechas">«%1$s» no está disponible en las fechas de tu viaje. Cambiá las fechas o quitala del carrito.</string>
+    <string name="elegir_dia">Elegir día *</string>
+    <string name="horario">Horario</string>
+    <string name="falta_fecha_actividad">Elegí el día de cada actividad para poder confirmar.</string>
 </resources>

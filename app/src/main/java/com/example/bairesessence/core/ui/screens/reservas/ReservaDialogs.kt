@@ -13,7 +13,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.bairesessence.R
+import com.example.bairesessence.core.ui.components.FechaDialog
+import com.example.bairesessence.core.ui.components.HoraDialog
 import com.example.bairesessence.core.ui.theme.*
+import com.example.bairesessence.data.model.hoyIso
+import com.example.bairesessence.data.model.rangoLegible
+import com.example.bairesessence.data.model.tieneFecha
 
 // Mismo esquema que el "pasajeros[]" de la web (titular en el índice 0 +
 // acompañantes, cada uno con nombre/dni/fechaNacimiento).
@@ -106,7 +111,9 @@ internal fun PasajerosNombradosDialog(
 }
 
 @Composable
-internal fun PasajerosDialog(
+internal fun ExperienciasDialog(
+    checkin: String,
+    checkout: String,
     servicios: List<Map<String, Any>>,
     onDismiss: () -> Unit,
     onConfirm: (List<Map<String, Any>>) -> Unit
@@ -114,7 +121,15 @@ internal fun PasajerosDialog(
     var personasPorServicio by remember {
         mutableStateOf(servicios.map { (it["personas"] as? Number)?.toInt() ?: 1 })
     }
+    var fechas by remember {
+        // Una fecha que quedó fuera del viaje se vuelve a pedir
+        mutableStateOf(servicios.map { if (tieneFecha(it, checkin, checkout)) it["fecha"] as String else "" })
+    }
+    var horarios by remember { mutableStateOf(servicios.map { it["horario"] as? String ?: "" }) }
+    var eligeFecha by remember { mutableStateOf<Int?>(null) }
+    var eligeHora by remember { mutableStateOf<Int?>(null) }
     var eliminados by remember { mutableStateOf(setOf<Int>()) }
+    val idioma = stringResource(R.string.codigo_idioma)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -159,6 +174,14 @@ internal fun PasajerosDialog(
                                     Text("+", color = BEPrimary, fontWeight = FontWeight.Bold)
                                 }
                             }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                BotonSecundario(
+                                    if (fechas[i].isBlank()) stringResource(R.string.elegir_dia) else rangoLegible(fechas[i], null, idioma),
+                                    Modifier.weight(1f), onClick = { eligeFecha = i })
+                                BotonSecundario(
+                                    horarios[i].ifBlank { stringResource(R.string.horario) },
+                                    Modifier.weight(1f), onClick = { eligeHora = i })
+                            }
                         }
                     }
                 }
@@ -171,6 +194,9 @@ internal fun PasajerosDialog(
                     val actualizados = indicesValidos.map { originalIdx ->
                         servicios[originalIdx].toMutableMap().apply {
                             put("personas", personasPorServicio.getOrElse(originalIdx) { 1 }.toLong())
+                            // Mismos campos que la web
+                            if (fechas[originalIdx].isNotBlank()) put("fecha", fechas[originalIdx]) else remove("fecha")
+                            if (horarios[originalIdx].isNotBlank()) put("horario", horarios[originalIdx])
                         }
                     }
                     onConfirm(actualizados)
@@ -184,5 +210,21 @@ internal fun PasajerosDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar), color = BETextSecond) }
         }
     )
+
+    eligeFecha?.let { i ->
+        FechaDialog(
+            actual = fechas[i],
+            desde = maxOf(checkin, hoyIso()), hasta = checkout,
+            onConfirm = { f -> fechas = fechas.toMutableList().also { it[i] = f }; eligeFecha = null },
+            onDismiss = { eligeFecha = null }
+        )
+    }
+    eligeHora?.let { i ->
+        HoraDialog(
+            actual = horarios[i],
+            onConfirm = { h -> horarios = horarios.toMutableList().also { it[i] = h }; eligeHora = null },
+            onDismiss = { eligeHora = null }
+        )
+    }
 }
 
