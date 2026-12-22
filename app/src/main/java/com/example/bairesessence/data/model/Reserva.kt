@@ -49,7 +49,8 @@ fun utcMillis(iso: String?): Long? {
 fun cuandoEs(servicio: Map<*, *>, idioma: String): String? {
     val fecha = (servicio["fecha"] as? String)?.takeIf { it.isNotBlank() } ?: return null
     val hora = (servicio["horario"] as? String)?.takeIf { it.isNotBlank() }
-    return rangoLegible(fecha, null, idioma) + (hora?.let { " · $it" } ?: "")
+    // Espacios duros: el día y la hora no se separan en dos renglones
+    return (rangoLegible(fecha, null, idioma) + (hora?.let { " · $it" } ?: "")).replace(' ', '\u00A0')
 }
 
 /** true si la actividad tiene día y cae dentro del viaje (al cambiar las fechas puede quedar afuera). */
@@ -75,10 +76,14 @@ private fun fechaLegible(iso: String, idioma: String): String {
 enum class DatoFaltante { FECHA, NOMBRE, DNI }
 
 fun datoFaltante(reserva: Map<String, Any>): DatoFaltante? {
-    val titular = (reserva["pasajeros"] as? List<*>)?.firstOrNull() as? Map<*, *>
     val servicios = (reserva["servicios"] as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()
+    val sinDia = servicios.any { !tieneFecha(it, reserva["checkin"] as? String, reserva["checkout"] as? String) }
+    return if (sinDia) DatoFaltante.FECHA else datoFaltanteDelTitular(reserva)
+}
+
+fun datoFaltanteDelTitular(reserva: Map<String, Any>): DatoFaltante? {
+    val titular = (reserva["pasajeros"] as? List<*>)?.firstOrNull() as? Map<*, *>
     return when {
-        servicios.any { !tieneFecha(it, reserva["checkin"] as? String, reserva["checkout"] as? String) } -> DatoFaltante.FECHA
         titular != null && (titular["nombre"] as? String).isNullOrBlank() -> DatoFaltante.NOMBRE
         (titular?.get("dni") as? String).isNullOrBlank() -> DatoFaltante.DNI
         else -> null

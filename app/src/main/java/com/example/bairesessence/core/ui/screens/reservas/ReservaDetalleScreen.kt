@@ -34,6 +34,7 @@ import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.model.DatoFaltante
 import com.example.bairesessence.data.model.cuandoEs
 import com.example.bairesessence.data.model.datoFaltante
+import com.example.bairesessence.data.model.datoFaltanteDelTitular
 import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservaVencida
 import com.google.firebase.auth.FirebaseAuth
@@ -117,9 +118,8 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
                         stringResource(R.string.codigo_idioma)),
                     accion = stringResource(R.string.cambiar).takeIf { editable }
                 ) { dialogo = Dialogo.FECHAS }
-                val faltante = datoFaltante(reserva).takeIf { editable }
-                val faltaFecha = faltante == DatoFaltante.FECHA
-                val faltaPasajero = faltante != null && !faltaFecha
+                val faltaFecha = editable && datoFaltante(reserva) == DatoFaltante.FECHA
+                val faltaTitular = datoFaltanteDelTitular(reserva).takeIf { editable }
                 val idioma = stringResource(R.string.codigo_idioma)
                 FilaDato(
                     stringResource(R.string.experiencias),
@@ -133,10 +133,10 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
                 ) { dialogo = Dialogo.EXPERIENCIAS }
                 FilaDato(
                     stringResource(R.string.pasajeros),
-                    if (faltaPasajero) textoFaltante(faltante!!)
+                    if (faltaTitular != null) textoFaltante(faltaTitular)
                     else pasajerosDe(reserva).mapNotNull { (it["nombre"] as? String)?.takeIf(String::isNotBlank) }.joinToString("\n"),
-                    accion = stringResource(if (faltaPasajero) R.string.completar else R.string.cambiar).takeIf { editable },
-                    falta = faltaPasajero
+                    accion = stringResource(if (faltaTitular != null) R.string.completar else R.string.cambiar).takeIf { editable },
+                    falta = faltaTitular != null
                 ) { dialogo = Dialogo.PASAJEROS }
                 (reserva["comentario"] as? String)?.takeIf { it.isNotBlank() }?.let {
                     FilaDato(stringResource(R.string.tu_comentario), it, accion = null) {}

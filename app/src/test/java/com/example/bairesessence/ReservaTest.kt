@@ -97,8 +97,8 @@ class ReservaTest {
 
     @Test
     fun `el dia y la hora de la actividad se leen juntos`() {
-        assertEquals("28 dic · 21:00", cuandoEs(mapOf("fecha" to "2026-12-28", "horario" to "21:00"), "es"))
-        assertEquals("Dec 28", cuandoEs(mapOf("fecha" to "2026-12-28"), "en"))
+        assertEquals("28\u00A0dic\u00A0·\u00A021:00", cuandoEs(mapOf("fecha" to "2026-12-28", "horario" to "21:00"), "es"))
+        assertEquals("Dec\u00A028", cuandoEs(mapOf("fecha" to "2026-12-28"), "en"))
         assertNull(cuandoEs(mapOf("horario" to "21:00"), "es"))
     }
 
