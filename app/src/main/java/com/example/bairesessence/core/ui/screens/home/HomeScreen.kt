@@ -131,7 +131,7 @@ fun CatalogoScreen(
                             Surface(
                                 modifier = androidx.compose.ui.Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                                 shape = RoundedCornerShape(10.dp),
-                                color = androidx.compose.ui.graphics.Color(0xFFFFF3CD)
+                                color = BEAvisoFondo
                             ) {
                                 Row(
                                     modifier = androidx.compose.ui.Modifier.padding(12.dp),
@@ -141,20 +141,20 @@ fun CatalogoScreen(
                                     Column(modifier = androidx.compose.ui.Modifier.weight(1f)) {
                                         Text(stringResource(R.string.verifica_tu_email), fontWeight = FontWeight.SemiBold,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = androidx.compose.ui.graphics.Color(0xFF7D5700))
+                                            color = BEAvisoTexto)
                                         Text(if (sent) stringResource(R.string.mail_enviado_revisa_tu_bandeja) else stringResource(R.string.tu_cuenta_no_esta_verificada),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = androidx.compose.ui.graphics.Color(0xFF7D5700))
+                                            color = BEAvisoTexto)
                                     }
                                     if (!sent) {
                                         TextButton(onClick = { authUser.sendEmailVerification(); sent = true }) {
                                             Text(stringResource(R.string.reenviar), style = MaterialTheme.typography.bodySmall,
-                                                color = androidx.compose.ui.graphics.Color(0xFF7D5700), fontWeight = FontWeight.Bold)
+                                                color = BEAvisoTexto, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                     TextButton(onClick = { dismissed = true }) {
                                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cerrar),
-                                            tint = androidx.compose.ui.graphics.Color(0xFF7D5700),
+                                            tint = BEAvisoTexto,
                                             modifier = Modifier.size(16.dp))
                                     }
                                 }
@@ -178,7 +178,7 @@ fun CatalogoScreen(
                                 }
                                 BadgedBox(badge = {
                                     if (carritoState.items.isNotEmpty())
-                                        Badge(containerColor = BEPrimary) { Text("${carritoState.items.size}") }
+                                        Badge(containerColor = BESol, contentColor = BEDark) { Text("${carritoState.items.size}") }
                                 }) {
                                     IconButton(onClick = { mostrarCarrito = true }) {
                                         Icon(Icons.Default.ShoppingCart, stringResource(R.string.carrito), tint = Color.White)

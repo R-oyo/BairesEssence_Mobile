@@ -98,13 +98,12 @@ fun LandingScreen(navController: NavHostController) {
                 onClick = { navController.navigate(Screen.Login.route) },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = BESol, contentColor = BEDark)
             ) {
                 Text(
                     stringResource(R.string.iniciar_sesion),
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    fontWeight = FontWeight.Bold
                 )
             }
 

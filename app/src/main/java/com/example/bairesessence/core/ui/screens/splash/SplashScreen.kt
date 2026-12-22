@@ -21,7 +21,7 @@ import androidx.navigation.NavHostController
 import com.example.bairesessence.R
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.theme.BEDark
-import com.example.bairesessence.core.ui.theme.BEPrimaryLight
+import com.example.bairesessence.core.ui.theme.BESol
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 
@@ -52,7 +52,7 @@ fun SplashScreen(navController: NavHostController) {
             Image(
                 painter = painterResource(R.drawable.logo_marca),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(BEPrimaryLight),
+                colorFilter = ColorFilter.tint(BESol),
                 modifier = Modifier
                     .size(140.dp)
                     .alpha(alpha.value)

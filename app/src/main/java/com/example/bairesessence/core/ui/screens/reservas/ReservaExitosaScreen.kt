@@ -58,8 +58,8 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF25D366)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF25D366).copy(0.5f))
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimaryLight),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimaryLight)
                 ) { Text(stringResource(R.string.whatsapp_con, item.title), maxLines = 1) }
             }
             Spacer(Modifier.height(40.dp))
@@ -67,8 +67,8 @@ fun ReservaExitosaScreen(navController: NavController, resumen: ResumenReserva?)
                 onClick = { navController.navigate(Screen.MisReservas.route) { popUpTo(Screen.Home.route) } },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)
-            ) { Text(stringResource(R.string.ver_mis_reservas), color = Color.White, fontWeight = FontWeight.Bold) }
+                colors = ButtonDefaults.buttonColors(containerColor = BESol, contentColor = BEDark)
+            ) { Text(stringResource(R.string.ver_mis_reservas), fontWeight = FontWeight.Bold) }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
                 onClick = { navController.navigate(Screen.Home.route) { popUpTo(Screen.Home.route) { inclusive = true } } },

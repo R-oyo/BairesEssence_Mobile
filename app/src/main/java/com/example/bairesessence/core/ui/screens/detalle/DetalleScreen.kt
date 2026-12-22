@@ -265,7 +265,7 @@ fun DetalleScreen(
 
                 if (s.incluye.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
-                    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF))) {
+                    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BEExitoFondo)) {
                         Column(Modifier.padding(16.dp)) {
                             Text(stringResource(R.string.que_incluye), style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold, color = BEPrimaryDark)
@@ -284,8 +284,8 @@ fun DetalleScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF25D366)),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF25D366).copy(0.5f))
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimaryDark),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, BEPrimaryDark)
                     ) { Text(stringResource(R.string.consultar_por_whatsapp), fontWeight = FontWeight.SemiBold) }
                 }
 
@@ -310,7 +310,7 @@ fun DetalleScreen(
                 // Total estimado
                 if (s.tienePrecio) {
                     Spacer(Modifier.height(8.dp))
-                    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF))) {
+                    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BEExitoFondo)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(stringResource(R.string.subtotal), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = BEPrimaryDark)
                             Text("$${"%,.0f".format(s.precio * personas).replace(",", ".")}",

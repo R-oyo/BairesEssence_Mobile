@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.bairesessence.R
-import com.example.bairesessence.core.ui.theme.BEPrimaryLight
+import com.example.bairesessence.core.ui.theme.BESol
 
 // Símbolo y nombre, igual que el logo de la web. Va sobre fondos oscuros.
 @Composable
@@ -30,7 +30,7 @@ fun Marca(
         Icon(
             painterResource(R.drawable.logo_marca),
             contentDescription = null,
-            tint = BEPrimaryLight,
+            tint = BESol,
             modifier = Modifier.size(simbolo)
         )
         Spacer(Modifier.width(10.dp))

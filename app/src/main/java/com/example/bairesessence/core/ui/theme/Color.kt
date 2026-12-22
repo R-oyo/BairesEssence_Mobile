@@ -6,6 +6,10 @@ import androidx.compose.ui.graphics.Color
 val BEPrimary      = Color(0xFF007A4D)   // primary-600: 5,4:1 con texto blanco
 val BEPrimaryLight = Color(0xFF6FD6AC)   // primary-300: acento sobre fondo oscuro
 val BEPrimaryDark  = Color(0xFF006340)   // primary-700
+// Amarillo del sol del logo: botones sobre fondo oscuro o foto, siempre con
+// letra BEDark (9,3:1). No va sobre blanco (1,6:1).
+val BESol          = Color(0xFFFDC43F)   // sol-400
+val BEPagada       = Color(0xFF7E22CE)   // violeta: solo reservas pagadas
 val BEDark         = Color(0xFF152C1E)   // primary-900: encabezados
 val BEDarkCard     = Color(0xFF1C3D2A)   // primary-800
 val BEBackground   = Color(0xFFF2F2F2)   // Light gray background

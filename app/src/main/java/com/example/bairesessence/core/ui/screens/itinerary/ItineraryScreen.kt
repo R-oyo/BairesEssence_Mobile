@@ -143,7 +143,7 @@ fun ItineraryScreen(navController: NavController) {
                         val svcs = (r["servicios"] as? List<*>)?.filterIsInstance<Map<*, *>>()
                         val estadoColor = when (estado) {
                             "confirmada" -> BEPrimary
-                            "pagada"     -> Color(0xFF6366F1)
+                            "pagada"     -> BEPagada
                             else         -> BEWarning
                         }
                         Card(
