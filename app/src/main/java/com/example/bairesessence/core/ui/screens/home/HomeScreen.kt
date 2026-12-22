@@ -43,6 +43,7 @@ import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.rangoLegible
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
@@ -97,17 +98,7 @@ fun CatalogoScreen(
     // Filtra por fechas (se aplica siempre, tanto al carrusel como a búsqueda)
     val porFecha = servicios.filter { s ->
         val ci = carritoState.checkin; val co = carritoState.checkout
-        if (ci.isBlank() || co.isBlank() || (s.from == null && s.until == null)) return@filter true
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-        val userIn  = runCatching { fmt.parse(ci)  }.getOrNull() ?: return@filter true
-        val userOut = runCatching { fmt.parse(co) }.getOrNull() ?: return@filter true
-        val svcFrom = s.from?.toDate(); val svcUntil = s.until?.toDate()
-        when {
-            svcFrom != null && svcUntil != null -> !userOut.before(svcFrom) && !userIn.after(svcUntil)
-            svcFrom != null -> !userOut.before(svcFrom)
-            svcUntil != null -> !userIn.after(svcUntil)
-            else -> true
-        }
+        ci.isBlank() || co.isBlank() || s.disponibleEn(ci, co)
     }
     // Resultados de búsqueda textual
     val resultados = if (busqueda.isNotBlank())
@@ -232,7 +223,7 @@ fun CatalogoScreen(
                             colors = ButtonDefaults.textButtonColors(contentColor = BEPrimaryLight)
                         ) {
                             if (carritoState.checkin.isNotBlank()) {
-                                Text("${carritoState.checkin} → ${carritoState.checkout}",
+                                Text(rangoLegible(carritoState.checkin, carritoState.checkout, stringResource(R.string.codigo_idioma)),
                                     style = MaterialTheme.typography.bodySmall)
                                 Spacer(Modifier.width(6.dp))
                                 Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.editar_fechas),

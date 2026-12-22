@@ -50,6 +50,7 @@ import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.example.bairesessence.data.model.ItemCarrito
+import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.Servicio
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -232,7 +233,8 @@ fun DetalleScreen(
                             if (s.duracion.isNotBlank()) InfoRow(Icons.Default.Schedule, stringResource(R.string.duracion), s.duracion)
                             if (s.idioma.isNotBlank()) InfoRow(Icons.Default.Language, stringResource(R.string.idioma), s.idioma)
                             if (s.ubicacion.isNotBlank()) InfoRow(Icons.Default.LocationOn, stringResource(R.string.ubicacion), s.ubicacion)
-                            if (s.fechaDesde != null) InfoRow(Icons.Default.DateRange, stringResource(R.string.disponible), "${s.fechaDesde} → ${s.fechaHasta ?: "..."}")
+                            if (s.desdeIso != null) InfoRow(Icons.Default.DateRange, stringResource(R.string.disponible),
+                                rangoLegible(s.desdeIso, s.hastaIso ?: "…", stringResource(R.string.codigo_idioma)))
                             if (cupos != null) InfoRow(
                                 Icons.Default.Group, stringResource(R.string.cupos),
                                 if (cupos > 0) stringResource(R.string.cupos_disponibles, cupos) else stringResource(R.string.sin_cupos)

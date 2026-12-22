@@ -1,7 +1,12 @@
 package com.example.bairesessence
 
+import com.example.bairesessence.data.model.DatoFaltante
 import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.datoFaltante
+import com.example.bairesessence.data.model.fechasSeCruzan
+import com.example.bairesessence.data.model.isoUtc
 import com.example.bairesessence.data.model.linkWhatsapp
+import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservaTerminada
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,5 +48,35 @@ class ReservaTest {
         assertEquals(3, Servicio(cupoMaximo = 10, cupoActual = 3).cuposDisponibles)
         assertEquals(10, Servicio(cupoMaximo = 10).cuposDisponibles)
         assertNull(Servicio().cuposDisponibles)
+    }
+
+    @Test
+    fun `el rango de fechas se lee en el idioma de la app`() {
+        assertEquals("30 dic – 2 ene", rangoLegible("2026-12-30", "2027-01-02", "es"))
+        assertEquals("Dec 30 – Jan 2", rangoLegible("2026-12-30", "2027-01-02", "en"))
+        assertEquals("03/01/2026", rangoLegible("03/01/2026", null, "es"))
+    }
+
+    @Test
+    fun `para confirmar hacen falta nombre y DNI del titular`() {
+        fun con(vararg p: Map<String, String>) = mapOf<String, Any>("pasajeros" to p.toList())
+        assertEquals(DatoFaltante.DNI, datoFaltante(emptyMap()))
+        assertEquals(DatoFaltante.NOMBRE, datoFaltante(con(mapOf("nombre" to "", "dni" to "1"))))
+        assertEquals(DatoFaltante.DNI, datoFaltante(con(mapOf("nombre" to "Ana", "dni" to " "))))
+        assertNull(datoFaltante(con(mapOf("nombre" to "Ana", "dni" to "1"), mapOf("nombre" to ""))))
+    }
+
+    @Test
+    fun `las fechas del servicio no se corren por el huso horario`() {
+        val antes = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Argentina/Buenos_Aires"))
+        try {
+            assertEquals("2027-01-31", isoUtc(java.util.Date(1801353600000L)))
+        } finally {
+            java.util.TimeZone.setDefault(antes)
+        }
+        assertTrue(fechasSeCruzan("2027-01-01", "2027-01-31", "2027-01-31", "2027-02-03"))
+        assertFalse(fechasSeCruzan("2027-01-01", "2027-01-31", "2027-02-01", "2027-02-03"))
+        assertTrue(fechasSeCruzan(null, null, "2027-02-01", "2027-02-03"))
     }
 }

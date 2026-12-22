@@ -21,6 +21,7 @@ import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.CupoInsuficienteException
 import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.data.model.rangoLegible
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
@@ -69,7 +70,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                     } else {
                         if (state.checkin.isNotBlank()) {
                             Surface(shape = RoundedCornerShape(8.dp), color = BEPrimary.copy(0.08f)) {
-                                Text("${state.checkin} → ${state.checkout}",
+                                Text(rangoLegible(state.checkin, state.checkout, stringResource(R.string.codigo_idioma)),
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     style = MaterialTheme.typography.bodySmall, color = BEPrimaryDark,
                                     fontWeight = FontWeight.Medium)

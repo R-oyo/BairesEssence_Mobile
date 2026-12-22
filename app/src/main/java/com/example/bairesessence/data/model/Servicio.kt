@@ -56,12 +56,17 @@ data class Servicio(
     val tienePrecio: Boolean get() = precio > 0.0
     val precioFormateado: String get() =
         if (tienePrecio) "$${"%,.0f".format(precio).replace(",", ".")}" else texto(R.string.precio_consultar)
-    val fechaDesde: String? get() = from?.toDate()?.let {
-        java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.Builder().setLanguage("es").setRegion("AR").build()).format(it)
-    }
-    val fechaHasta: String? get() = until?.toDate()?.let {
-        java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.Builder().setLanguage("es").setRegion("AR").build()).format(it)
-    }
+    /** Fechas en que se ofrece, "yyyy-MM-dd"; null si no tiene límite. */
+    val desdeIso: String? get() = isoUtc(from?.toDate())
+    val hastaIso: String? get() = isoUtc(until?.toDate())
+
+    /** true si se ofrece al menos un día del viaje. Mismo criterio que disponibleEn() de la web. */
+    fun disponibleEn(checkin: String, checkout: String): Boolean =
+        fechasSeCruzan(desdeIso, hastaIso, checkin, checkout)
 }
+
+/** Compara fechas "yyyy-MM-dd"; un límite null no restringe. */
+fun fechasSeCruzan(desde: String?, hasta: String?, checkin: String, checkout: String): Boolean =
+    (desde == null || checkout >= desde) && (hasta == null || checkin <= hasta)
 
 private val ES_ERROR = Regex("MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR", RegexOption.IGNORE_CASE)

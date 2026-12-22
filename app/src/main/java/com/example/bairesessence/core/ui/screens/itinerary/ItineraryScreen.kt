@@ -27,6 +27,7 @@ import com.example.bairesessence.core.ui.components.BottomBar
 import com.example.bairesessence.core.ui.components.etiquetaEstado
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.data.model.rangoLegible
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -159,7 +160,7 @@ fun ItineraryScreen(navController: NavController) {
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("$checkin → $checkout",
+                                        Text(rangoLegible(checkin, checkout, stringResource(R.string.codigo_idioma)),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = BETextPrimary)

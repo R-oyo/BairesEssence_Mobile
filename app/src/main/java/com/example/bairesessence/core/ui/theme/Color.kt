@@ -20,3 +20,9 @@ val BEError        = Color(0xFFE03131)   // Red
 val BEBorder       = Color(0xFFE0E0E0)   // Light border
 val BEStarColor    = Color(0xFFFF9B00)   // TripAdvisor amber star
 val BETextSecondary = Color(0xFF555555)
+// Avisos: texto y fondo con contraste de lectura (4,5:1 o más)
+val BEAvisoFondo   = Color(0xFFFFF4DF)
+val BEAvisoTexto   = Color(0xFF7A4A00)
+val BEExitoFondo   = Color(0xFFE1F5EC)
+val BEExitoTexto   = Color(0xFF00593A)
+val BEErrorTexto   = Color(0xFFB42323)

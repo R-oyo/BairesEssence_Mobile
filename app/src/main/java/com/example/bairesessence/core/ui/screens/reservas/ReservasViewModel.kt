@@ -32,7 +32,8 @@ class ReservasViewModel : ViewModel() {
     fun cargar(uid: String) {
         currentUserId = uid
         viewModelScope.launch {
-            _cargando.value = true
+            // Al volver del detalle se actualiza sin tapar la lista
+            _cargando.value = _reservas.value.isEmpty()
             _fetchError.value = false
             try {
                 _reservas.value = FirestoreRepository.fetchReservasByUser(uid)

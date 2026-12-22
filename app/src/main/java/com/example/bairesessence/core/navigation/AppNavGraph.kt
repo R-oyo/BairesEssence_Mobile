@@ -33,6 +33,7 @@ import com.example.bairesessence.core.ui.screens.perfil.PerfilScreen
 import com.example.bairesessence.core.ui.screens.register.BairesEssenceRegister
 import com.example.bairesessence.core.ui.screens.chat.ChatScreen
 import com.example.bairesessence.core.ui.screens.reservas.MisReservasScreen
+import com.example.bairesessence.core.ui.screens.reservas.ReservaDetalleScreen
 import com.example.bairesessence.core.ui.screens.reservas.ReservaExitosaScreen
 import com.example.bairesessence.core.ui.screens.splash.SplashScreen
 import com.google.firebase.auth.FirebaseAuth
@@ -46,6 +47,7 @@ sealed class Screen(val route: String) {
     object Favoritos      : Screen("favoritos")
     object Perfil         : Screen("perfil")
     object MisReservas    : Screen("mis_reservas")
+    object ReservaDetalle : Screen("reserva/{reservaId}")
     object ReservaExitosa : Screen("reserva_exitosa")
     object Detalle        : Screen("detalle/{servicioId}")
     object Itinerary      : Screen("itinerary")
@@ -60,7 +62,7 @@ sealed class Screen(val route: String) {
 private val AUTH_ROUTES = setOf(Screen.Landing.route, Screen.Login.route, Screen.Register.route)
 private val PROTECTED_ROUTES = setOf(
     Screen.Home.route, Screen.Favoritos.route, Screen.Perfil.route,
-    Screen.MisReservas.route, Screen.ReservaExitosa.route,
+    Screen.MisReservas.route, Screen.ReservaDetalle.route, Screen.ReservaExitosa.route,
     Screen.Itinerary.route, "pago_detalle/{reservaId}",
     "chat/{reservaId}", "mapa", "mapa_filtrado/{filter}",
     "paquetes", "paquete_detalle/{paqueteId}"
@@ -117,6 +119,15 @@ fun AppNavGraph(navController: NavHostController = rememberNavController()) {
         composable(Screen.MisReservas.route) { MisReservasScreen(navController) }
         composable(Screen.ReservaExitosa.route) { ReservaExitosaScreen(navController, carritoVm.ultimaReserva) }
         composable(Screen.Itinerary.route) { ItineraryScreen(navController) }
+
+        // ── Detalle de una reserva
+        composable(
+            route = Screen.ReservaDetalle.route,
+            arguments = listOf(navArgument("reservaId") { type = NavType.StringType })
+        ) { back ->
+            val id = back.arguments?.getString("reservaId") ?: return@composable
+            ReservaDetalleScreen(navController = navController, reservaId = id)
+        }
 
         // ── Pago de una reserva (MercadoPago)
         composable(

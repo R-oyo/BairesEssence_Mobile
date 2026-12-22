@@ -3,6 +3,7 @@ package com.example.bairesessence.data.model
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /** Fecha de hoy como la guardan las reservas ("yyyy-MM-dd"). */
 fun hoyIso(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -20,6 +21,35 @@ fun reservaTerminada(checkout: String?, hoy: String = hoyIso()): Boolean {
         else -> return false
     }
     return iso < hoy
+}
+
+/** Fecha de Firestore -> "yyyy-MM-dd" en UTC: el panel la guarda a medianoche UTC y en hora local se corre un día. */
+fun isoUtc(fecha: Date?): String? = fecha?.let {
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(it)
+}
+
+/** "30 dic – 2 ene" / "Dec 30 – Jan 2". Lo que no es "yyyy-MM-dd" se muestra tal cual. */
+fun rangoLegible(desde: String?, hasta: String?, idioma: String): String =
+    listOfNotNull(desde, hasta).filter { it.isNotBlank() }.distinct()
+        .joinToString(" – ") { fechaLegible(it, idioma) }
+
+private fun fechaLegible(iso: String, idioma: String): String {
+    if (!Regex("""\d{4}-\d{2}-\d{2}""").matches(iso)) return iso
+    val fecha = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso) ?: return iso
+    val formato = if (idioma == "en") "MMM d" else "d MMM"
+    return SimpleDateFormat(formato, Locale.forLanguageTag(idioma)).format(fecha).replace(".", "")
+}
+
+/** Dato del titular que falta para poder confirmar la reserva, o null si está completo. */
+enum class DatoFaltante { NOMBRE, DNI }
+
+fun datoFaltante(reserva: Map<String, Any>): DatoFaltante? {
+    val titular = (reserva["pasajeros"] as? List<*>)?.firstOrNull() as? Map<*, *>
+    return when {
+        titular != null && (titular["nombre"] as? String).isNullOrBlank() -> DatoFaltante.NOMBRE
+        (titular?.get("dni") as? String).isNullOrBlank() -> DatoFaltante.DNI
+        else -> null
+    }
 }
 
 /** Datos de la última reserva hecha, para la pantalla de éxito. */

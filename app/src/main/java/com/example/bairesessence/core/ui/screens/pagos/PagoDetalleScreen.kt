@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.bairesessence.core.ui.theme.*
+import com.example.bairesessence.data.model.rangoLegible
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
@@ -173,7 +174,7 @@ fun PagoDetalleScreen(navController: NavController, reservaId: String) {
                         val checkin  = reserva?.get("checkin")  as? String
                         val checkout = reserva?.get("checkout") as? String
                         if (!checkin.isNullOrBlank() && !checkout.isNullOrBlank()) {
-                            InfoRow(label = stringResource(R.string.periodo), value = "$checkin → $checkout")
+                            InfoRow(label = stringResource(R.string.periodo), value = rangoLegible(checkin, checkout, stringResource(R.string.codigo_idioma)))
                             Spacer(Modifier.height(6.dp))
                         }
 
