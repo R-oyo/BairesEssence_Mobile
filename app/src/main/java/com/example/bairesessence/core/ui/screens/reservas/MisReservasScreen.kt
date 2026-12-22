@@ -248,13 +248,13 @@ internal fun BotonPrincipal(texto: String, modifier: Modifier = Modifier, onClic
 }
 
 @Composable
-private fun BotonSecundario(texto: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun BotonSecundario(texto: String, modifier: Modifier = Modifier, onClick: () -> Unit, color: Color = BEPrimaryDark) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(10.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = BEPrimaryDark),
-        border = BorderStroke(1.dp, BEPrimaryDark.copy(0.5f))
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = BESurface, contentColor = color),
+        border = BorderStroke(1.dp, color.copy(0.5f))
     ) { Text(texto, fontWeight = FontWeight.SemiBold) }
 }
 

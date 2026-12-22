@@ -145,11 +145,12 @@ fun ReservaDetalleScreen(navController: NavController, reservaId: String) {
                 }
             }
 
-            if (editable) TextButton(
+            if (editable) BotonSecundario(
+                stringResource(R.string.cancelar_reserva),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 onClick = { dialogo = Dialogo.CANCELAR },
-                modifier = Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = BEErrorTexto)
-            ) { Text(stringResource(R.string.cancelar_reserva), fontWeight = FontWeight.SemiBold) }
+                color = BEErrorTexto
+            )
             Spacer(Modifier.height(8.dp))
         }
     }
