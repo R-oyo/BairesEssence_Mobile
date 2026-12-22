@@ -240,7 +240,6 @@
     <string name="una_vez_confirmada_ya_no_vas">Once confirmed, you can no longer edit travelers or dates. The team will review it to enable payment.</string>
     <string name="usuario">User</string>
     <string name="vaciar">Empty</string>
-    <string name="valoracion_media">Average rating</string>
     <string name="ver_credito_de_la_foto">Show photo credit</string>
     <string name="ver_detalle">View details</string>
     <string name="ver_en_mapa">View on map</string>
@@ -249,7 +248,6 @@
     <string name="ver_todos">See all</string>
     <string name="ver_ubicacion_en_maps">Open in Maps</string>
     <string name="verifica_tu_email">Verify your email</string>
-    <string name="viajeros">Travelers</string>
     <string name="viajo_con_acompanantes">I\'m traveling with others</string>
     <string name="viajo_solo_a">I\'m traveling alone</string>
     <string name="volver">Back</string>

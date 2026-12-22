@@ -51,8 +51,7 @@ object FirestoreRepository {
                 cupoActual  = (d["cupoActual"] as? Number)?.toInt(),
                 title_en       = d["title_en"]       as? String ?: "",
                 description_en = d["description_en"] as? String ?: "",
-                incluye_en     = d["incluye_en"]     as? String ?: "",
-                rating      = (d["rating"] as? Number)?.toDouble() ?: 4.5
+                incluye_en     = d["incluye_en"]     as? String ?: ""
             )
         }
     }

@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -33,27 +32,6 @@ import androidx.compose.ui.graphics.Brush
 import coil.compose.SubcomposeAsyncImage
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.model.Servicio
-
-@Composable
-fun RatingStars(rating: Double, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        repeat(5) { i ->
-            Icon(
-                Icons.Default.Star,
-                contentDescription = null,
-                tint = if (i < rating.toInt()) BEStarColor else BEBorder,
-                modifier = Modifier.size(14.dp)
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        Text(
-            "$rating",
-            style = MaterialTheme.typography.labelSmall,
-            color = BETextSecond,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
 
 @Composable
 fun ServicioCard(
@@ -154,11 +132,6 @@ fun ServicioCard(
             )
 
             Spacer(Modifier.height(4.dp))
-
-            // Stars + rating
-            RatingStars(servicio.rating)
-
-            Spacer(Modifier.height(6.dp))
 
             // Location row
             if (servicio.ubicacion.isNotBlank()) {

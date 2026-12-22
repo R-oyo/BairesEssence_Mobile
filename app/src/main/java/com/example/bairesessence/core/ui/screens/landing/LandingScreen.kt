@@ -5,9 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -82,18 +79,6 @@ fun LandingScreen(navController: NavHostController) {
 
             Spacer(Modifier.weight(1f))
 
-            // TripAdvisor-style trust badges
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                TrustBadge("4.9", stringResource(R.string.valoracion_media), icon = Icons.Default.Star)
-                TrustBadge("500+", stringResource(R.string.experiencias))
-                TrustBadge("10k+", stringResource(R.string.viajeros))
-            }
-
-            Spacer(Modifier.height(32.dp))
-
             Button(
                 onClick = { navController.navigate(Screen.Login.route) },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -125,20 +110,6 @@ fun LandingScreen(navController: NavHostController) {
 
             Spacer(Modifier.height(48.dp))
         }
-    }
-}
-
-@Composable
-private fun TrustBadge(value: String, label: String, icon: ImageVector? = null) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, tint = BEPrimaryLight, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(2.dp))
-            }
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BEPrimaryLight)
-        }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(0.7f))
     }
 }
 

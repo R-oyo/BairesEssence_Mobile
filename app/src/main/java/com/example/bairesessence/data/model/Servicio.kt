@@ -34,7 +34,6 @@ data class Servicio(
     @Suppress("PropertyName") val title_en: String = "",
     @Suppress("PropertyName") val description_en: String = "",
     @Suppress("PropertyName") val incluye_en: String = "",
-    val rating: Double = 4.5,
     val timestamp: Timestamp? = null
 ) {
     // Texto en el idioma de la app; sin traducción queda el español

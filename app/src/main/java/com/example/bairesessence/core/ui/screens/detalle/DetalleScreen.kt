@@ -45,7 +45,6 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
-import com.example.bairesessence.core.ui.components.RatingStars
 import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
@@ -181,7 +180,7 @@ fun DetalleScreen(
                     }
                 }
                 // Back button
-                IconButton(onClick = { navController.popBackStack() }, modifier = Modifier.padding(8.dp)) {
+                IconButton(onClick = { navController.popBackStack() }, modifier = Modifier.statusBarsPadding().padding(8.dp)) {
                     Surface(shape = RoundedCornerShape(99.dp), color = Color.White.copy(0.9f)) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, modifier = Modifier.padding(8.dp), tint = BETextPrimary)
                     }
@@ -189,7 +188,7 @@ fun DetalleScreen(
                 // Favorite button — top right of hero
                 if (user != null) {
                     Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
                         shape = RoundedCornerShape(99.dp),
                         color = Color.White.copy(0.9f)
                     ) {
@@ -221,8 +220,6 @@ fun DetalleScreen(
 
             Column(modifier = Modifier.background(BEBackground).padding(20.dp)) {
                 Text(titulo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                RatingStars(s.rating)
                 Spacer(Modifier.height(16.dp))
 
                 // Info rápida

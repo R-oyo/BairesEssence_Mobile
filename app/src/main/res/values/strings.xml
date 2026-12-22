@@ -242,7 +242,6 @@
     <string name="una_vez_confirmada_ya_no_vas">Una vez confirmada, ya no vas a poder editar pasajeros ni fechas. El equipo la revisará para habilitar el pago.</string>
     <string name="usuario">Usuario</string>
     <string name="vaciar">Vaciar</string>
-    <string name="valoracion_media">Valoración media</string>
     <string name="ver_credito_de_la_foto">Ver crédito de la foto</string>
     <string name="ver_detalle">Ver detalle</string>
     <string name="ver_en_mapa">Ver en mapa</string>
@@ -251,7 +250,6 @@
     <string name="ver_todos">Ver todos</string>
     <string name="ver_ubicacion_en_maps">Ver ubicación en Maps</string>
     <string name="verifica_tu_email">Verificá tu email</string>
-    <string name="viajeros">Viajeros</string>
     <string name="viajo_con_acompanantes">Viajo con acompañantes</string>
     <string name="viajo_solo_a">Viajo solo/a</string>
     <string name="volver">Volver</string>
