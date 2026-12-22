@@ -14,6 +14,11 @@
 .cxx
 local.properties
 
+# Firma de la APK
+keystore.properties
+*.jks
+*.keystore
+
 # Archivos de sesiones QA
 /qa/
 qa_*.png

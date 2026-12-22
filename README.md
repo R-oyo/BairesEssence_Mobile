@@ -103,6 +103,14 @@ git clone https://github.com/R-oyo/BairesEssence_Mobile
    ./gradlew :app:installDebug
    ```
 
+### APK para compartir
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+Queda en `app/build/outputs/apk/release/app-release.apk` y se instala en cualquier Android 7.0 o superior. Por defecto se firma con la clave de debug de la compu. Para usar una clave propia, crear `keystore.properties` en la raíz (no se commitea) con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`, y agregar su SHA-1 al proyecto de Firebase: sin eso no anda el ingreso con Google.
+
 ### URL del backend de pagos
 
 La app llama a `https://baires-essence.web.app` (constante `BACKEND_URL` en `PagoDetalleScreen.kt`). Para usar otra URL hay que cambiar la constante y recompilar: no se lee de Firestore a propósito, porque una URL editable mandaría el token del usuario a cualquier servidor.

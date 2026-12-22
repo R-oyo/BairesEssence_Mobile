@@ -12,6 +12,11 @@ val localProps = Properties().also { props: Properties ->
     if (f.exists()) props.load(f.inputStream())
 }
 
+// Clave propia para firmar la versión final. Sin este archivo se firma con la de
+// debug: la APK se instala igual, pero no sirve para Play Store.
+val firma = rootProject.file("keystore.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().also { p: Properties -> p.load(f.inputStream()) } }
+
 android {
     namespace = "com.example.bairesessence"
     compileSdk = 37
@@ -31,8 +36,18 @@ android {
         manifestPlaceholders["MAPS_API_KEY"] = localProps["MAPS_API_KEY"] ?: ""
     }
 
+    signingConfigs {
+        if (firma != null) create("release") {
+            storeFile = rootProject.file(firma.getProperty("storeFile"))
+            storePassword = firma.getProperty("storePassword")
+            keyAlias = firma.getProperty("keyAlias")
+            keyPassword = firma.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName(if (firma != null) "release" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
