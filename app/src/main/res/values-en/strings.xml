@@ -303,8 +303,8 @@
     <string name="guardamos_tus_datos_en_tu_perfil">We saved your details to your profile and filled in your other bookings.</string>
     <string name="recomendados_por_baires">Recommended by Baires Essence</string>
     <string name="recomendados_por_baires_texto">Combinations from different agencies, picked by us.</string>
-    <string name="todo_lo_de_una_agencia">Everything from one agency</string>
-    <string name="todo_lo_de_una_agencia_texto">All the activities of each agency in a single package.</string>
+    <string name="todo_lo_de_una_agencia">Packages from agencies</string>
+    <string name="todo_lo_de_una_agencia_texto">Each agency builds its own, with its activities and its discount.</string>
     <string name="paquete_de">By %1$s</string>
     <string name="n_de_descuento">%1$d%% off</string>
     <string name="si_quitas_una_se_pierde">If you remove one of its activities, you lose the discount.</string>

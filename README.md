@@ -31,7 +31,7 @@ Las reglas de Firestore (`firestore.rules`) están duplicadas en ambos repos y h
 - Detalle de cada experiencia: galería de fotos deslizable, duración, idioma, ubicación, disponibilidad, qué incluye, reseñas y contacto por WhatsApp
 - Galería en `servicios`: `imagenes` (URLs en orden), `image` (portada = `imagenes[0]`) e `imagenesCreditos` (crédito de cada foto, mismo orden). El crédito se ve con el botón de información, como exigen las licencias Creative Commons; el listado completo está en [CREDITOS_IMAGENES.md](CREDITOS_IMAGENES.md)
 - Mapa de actividades (Google Maps) con filtro por favoritos o reservas
-- Paquetes con descuento: uno por agencia con todas sus actividades y los que recomienda Baires Essence. Con las fechas del viaje se propone el día y el horario de cada actividad
+- Paquetes con descuento: los que arma cada agencia con sus actividades y los que recomienda Baires Essence. Con las fechas del viaje se propone el día y el horario de cada actividad
 
 **Reservas**
 - Carrito multi-experiencia con cantidad de personas y fechas

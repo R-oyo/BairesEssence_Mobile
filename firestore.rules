@@ -94,12 +94,51 @@ service cloud.firestore {
       }
     }
 
-    // Paquetes: uno por agencia ("companyId") y los que recomienda Baires
-    // Essence (sin "companyId"). Lectura pública como el catálogo; los carga
-    // solo el admin, desde el panel.
+    // Paquetes. Lectura pública como el catálogo. Cada agencia aprobada arma,
+    // edita y borra los suyos ("companyId") y decide el descuento, siempre
+    // con experiencias propias: si no, rebajaría las de otra. Los que
+    // recomienda Baires Essence (sin "companyId") son del admin.
     match /paquetes/{id} {
-      allow read:  if true;
-      allow write: if request.auth != null && isAdmin();
+      allow read:   if true;
+      allow create: if isAdmin() || (
+        isSeller() && deMiEmpresa(request.resource.data)
+        && paqueteDeAgencia(request.resource.data)
+        && request.resource.data.get('orden', 99) == 99
+      );
+      allow update: if isAdmin() || (
+        isSeller() && deMiEmpresa(resource.data) && deMiEmpresa(request.resource.data)
+        && request.resource.data.get('orden', 99) == resource.data.get('orden', 99)
+        && (soloCambia(['activo', 'timestamp']) || paqueteDeAgencia(request.resource.data))
+      );
+      allow delete: if isAdmin() || (isSeller() && deMiEmpresa(resource.data));
+
+      function deMiEmpresa(paquete) {
+        return paquete.companyId is string && paquete.companyId != ''
+          && paquete.companyId == miUsuario().companyId;
+      }
+
+      function soloCambia(campos) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos)
+          && request.resource.data.activo is bool;
+      }
+
+      // Hasta 8 experiencias: cada una es una lectura y las reglas permiten 10.
+      function paqueteDeAgencia(p) {
+        return p.keys().hasOnly(['nombre', 'nombre_en', 'descripcion', 'descripcion_en', 'companyId',
+                                 'agencia', 'servicios', 'descuento', 'imagen', 'orden', 'activo', 'timestamp'])
+          && p.nombre is string && p.nombre.size() > 0
+          && p.activo is bool
+          && p.descuento is int && p.descuento >= 1 && p.descuento <= 50
+          && p.agencia == get(/databases/$(database)/documents/companies/$(p.companyId)).data.name
+          && p.servicios is list && p.servicios.size() >= 2 && p.servicios.size() <= 8
+          && propio(p, 0) && propio(p, 1) && propio(p, 2) && propio(p, 3)
+          && propio(p, 4) && propio(p, 5) && propio(p, 6) && propio(p, 7);
+      }
+
+      function propio(p, i) {
+        return p.servicios.size() <= i
+          || get(/databases/$(database)/documents/servicios/$(p.servicios[i])).data.companyId == p.companyId;
+      }
     }
 
     // Empresas — seller gestiona la suya, admin gestiona todas. La agencia
