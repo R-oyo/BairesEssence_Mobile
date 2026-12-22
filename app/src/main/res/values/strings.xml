@@ -55,7 +55,6 @@
     <string name="crear_cuenta">Crear cuenta</string>
     <string name="crear_cuenta_gratis">Crear cuenta gratis</string>
     <string name="cupos">Cupos</string>
-    <string name="cupos_disponibles">%1$d disponibles</string>
     <string name="dejar_resena">Dejar reseña</string>
     <string name="descripcion">Descripción</string>
     <string name="descripcion_opcional">Descripción (opcional)</string>
@@ -84,7 +83,6 @@
     <string name="error_al_cargar_paquetes">Error al cargar paquetes</string>
     <string name="error_al_cargar_reservas">Error al cargar reservas</string>
     <string name="error_al_conectar_con_el_sistema">Error al conectar con el sistema de pagos.</string>
-    <string name="error_al_confirmar_intenta_de_nuevo">Error al confirmar. Intentá de nuevo.</string>
     <string name="error_al_crear_la_cuenta">Error al crear la cuenta.</string>
     <string name="error_al_enviar_intenta_de_nuevo">Error al enviar. Intentá de nuevo.</string>
     <string name="error_en_la_autenticacion">Error en la autenticación.</string>
@@ -215,7 +213,6 @@
     <string name="si_cancelar">Sí, cancelar</string>
     <string name="si_confirmar">Sí, confirmar</string>
     <string name="sin_cupo_para">No hay suficiente cupo disponible para \"%1$s\".</string>
-    <string name="sin_cupos">Sin cupos</string>
     <string name="sin_imagen">Sin imagen</string>
     <string name="sin_resultados">Sin resultados</string>
     <string name="subtotal">Subtotal</string>
@@ -291,6 +288,16 @@
     </plurals>
     <string name="no_disponible_en_tus_fechas">«%1$s» no está disponible en las fechas de tu viaje. Cambiá las fechas o quitala del carrito.</string>
     <string name="elegir_dia">Elegir día *</string>
-    <string name="horario">Horario</string>
+    <string name="horario">Horario *</string>
     <string name="falta_fecha_actividad">Elegí el día de cada actividad para poder confirmar.</string>
+    <string name="horarios">Horarios</string>
+    <string name="lugares_por_dia">%1$d por día</string>
+    <string name="elegir_horario">Elegir horario</string>
+    <string name="elegi_dia_y_horario">Elegí el día y el horario de cada actividad.</string>
+    <string name="no_se_ofrece_en_esas_fechas">No se ofrece en esas fechas.</string>
+    <string name="sin_lugares_ese_dia">No quedan lugares ese día.</string>
+    <plurals name="quedan_lugares">
+        <item quantity="one">Queda %1$d lugar</item>
+        <item quantity="other">Quedan %1$d lugares</item>
+    </plurals>
 </resources>

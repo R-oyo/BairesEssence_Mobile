@@ -53,7 +53,6 @@
     <string name="crear_cuenta">Create account</string>
     <string name="crear_cuenta_gratis">Create a free account</string>
     <string name="cupos">Spots</string>
-    <string name="cupos_disponibles">%1$d available</string>
     <string name="dejar_resena">Leave a review</string>
     <string name="descripcion">Description</string>
     <string name="descripcion_opcional">Description (optional)</string>
@@ -82,7 +81,6 @@
     <string name="error_al_cargar_paquetes">Could not load packages</string>
     <string name="error_al_cargar_reservas">Could not load bookings</string>
     <string name="error_al_conectar_con_el_sistema">Could not connect to the payment system.</string>
-    <string name="error_al_confirmar_intenta_de_nuevo">Could not confirm. Please try again.</string>
     <string name="error_al_crear_la_cuenta">Could not create the account.</string>
     <string name="error_al_enviar_intenta_de_nuevo">Could not send. Please try again.</string>
     <string name="error_en_la_autenticacion">Authentication error.</string>
@@ -213,7 +211,6 @@
     <string name="si_cancelar">Yes, cancel</string>
     <string name="si_confirmar">Yes, confirm</string>
     <string name="sin_cupo_para">Not enough spots available for \"%1$s\".</string>
-    <string name="sin_cupos">Sold out</string>
     <string name="sin_imagen">No image</string>
     <string name="sin_resultados">No results</string>
     <string name="subtotal">Subtotal</string>
@@ -288,6 +285,16 @@
     </plurals>
     <string name="no_disponible_en_tus_fechas">“%1$s” is not available on your travel dates. Change the dates or remove it from the cart.</string>
     <string name="elegir_dia">Pick a day *</string>
-    <string name="horario">Time</string>
+    <string name="horario">Time *</string>
     <string name="falta_fecha_actividad">Pick a day for each activity. You need it to confirm.</string>
+    <string name="horarios">Start times</string>
+    <string name="lugares_por_dia">%1$d per day</string>
+    <string name="elegir_horario">Choose a time</string>
+    <string name="elegi_dia_y_horario">Pick a day and time for each activity.</string>
+    <string name="no_se_ofrece_en_esas_fechas">Not offered on those dates.</string>
+    <string name="sin_lugares_ese_dia">No spots left that day.</string>
+    <plurals name="quedan_lugares">
+        <item quantity="one">%1$d spot left</item>
+        <item quantity="other">%1$d spots left</item>
+    </plurals>
 </resources>

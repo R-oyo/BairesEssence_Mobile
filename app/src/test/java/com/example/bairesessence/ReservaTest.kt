@@ -1,12 +1,12 @@
 package com.example.bairesessence
 
 import com.example.bairesessence.data.model.DatoFaltante
-import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.Oferta
 import com.example.bairesessence.data.model.cuandoEs
 import com.example.bairesessence.data.model.datoFaltante
-import com.example.bairesessence.data.model.fechasSeCruzan
 import com.example.bairesessence.data.model.isoUtc
 import com.example.bairesessence.data.model.linkWhatsapp
+import com.example.bairesessence.data.model.personasPorDia
 import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservaTerminada
 import com.example.bairesessence.data.model.reservaVencida
@@ -60,10 +60,31 @@ class ReservaTest {
     }
 
     @Test
-    fun `los cupos disponibles salen de cupoActual o del maximo`() {
-        assertEquals(3, Servicio(cupoMaximo = 10, cupoActual = 3).cuposDisponibles)
-        assertEquals(10, Servicio(cupoMaximo = 10).cuposDisponibles)
-        assertNull(Servicio().cuposDisponibles)
+    fun `los dias posibles son los del viaje en que se ofrece`() {
+        val o = Oferta(desde = "2026-12-01", hasta = "2026-12-29")
+        assertEquals("2026-12-28" to "2026-12-29", o.diasPosibles("2026-12-28", "2026-12-30", hoy))
+        assertNull(o.diasPosibles("2026-12-30", "2027-01-02", hoy))
+        assertEquals(hoy to "2026-12-23", Oferta().diasPosibles("2026-12-20", "2026-12-23", hoy))
+        assertNull(Oferta().diasPosibles("", "", hoy))
+        assertEquals("2026-12-29", o.diaPara("", "2026-12-29", "2026-12-31", hoy)) // un solo día posible
+        assertEquals("", o.diaPara("2026-12-30", "2026-12-28", "2026-12-31", hoy))
+    }
+
+    @Test
+    fun `los horarios van cada 30 minutos`() {
+        assertEquals(listOf("09:00", "09:30", "10:00"), Oferta(horaDesde = "09:00", horaHasta = "10:15").horarios)
+        assertEquals("21:00", Oferta(horaDesde = "21:00").horarioPara(""))
+        assertTrue(Oferta().horarios.isEmpty())
+    }
+
+    @Test
+    fun `cuenta las personas por servicio y dia`() {
+        val s = listOf(
+            mapOf("id" to "a", "fecha" to "2026-12-28", "personas" to 2L),
+            mapOf("id" to "a", "fecha" to "2026-12-28", "personas" to "1"),
+            mapOf("id" to "b", "personas" to 4)
+        )
+        assertEquals(mapOf("a/2026-12-28" to 3), personasPorDia(s))
     }
 
     @Test
@@ -120,8 +141,5 @@ class ReservaTest {
         } finally {
             java.util.TimeZone.setDefault(antes)
         }
-        assertTrue(fechasSeCruzan("2027-01-01", "2027-01-31", "2027-01-31", "2027-02-03"))
-        assertFalse(fechasSeCruzan("2027-01-01", "2027-01-31", "2027-02-01", "2027-02-03"))
-        assertTrue(fechasSeCruzan(null, null, "2027-02-01", "2027-02-03"))
     }
 }

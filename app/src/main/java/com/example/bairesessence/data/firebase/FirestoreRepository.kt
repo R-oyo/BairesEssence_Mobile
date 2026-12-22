@@ -1,11 +1,17 @@
 package com.example.bairesessence.data.firebase
 
+import com.example.bairesessence.data.model.Oferta
 import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
+import com.example.bairesessence.data.model.isoUtc
+import com.example.bairesessence.data.model.numero
+import com.example.bairesessence.data.model.personasPorDia
 import com.example.bairesessence.data.model.reservaTerminada
 import com.example.bairesessence.data.model.reservasDelItinerario
+import com.example.bairesessence.data.model.utcMillis
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Transaction
 import kotlinx.coroutines.tasks.await
 
 /** No quedan lugares para la experiencia [titulo]. */
@@ -16,45 +22,45 @@ object FirestoreRepository {
     private val db = FirebaseFirestore.getInstance()
 
     // ── Servicios ──────────────────────────────────────────
-    private fun com.google.firebase.firestore.DocumentSnapshot.parsePrice(): Double =
-        when (val raw = get("price")) {
-            is Number -> raw.toDouble()
-            is String -> raw.toDoubleOrNull() ?: 0.0
-            else -> 0.0
-        }
-
+    // Campo por campo y no con toObject(): hay servicios con las fechas y las
+    // coordenadas guardadas como texto, y con toObject() se perdían.
     private fun com.google.firebase.firestore.DocumentSnapshot.toServicio(): Servicio? {
-        val price = parsePrice()
-        // Try normal deserialization first; fall back to manual mapping if types mismatch
-        return try {
-            toObject(Servicio::class.java)?.copy(id = id, precio = price)
-        } catch (e: RuntimeException) {
-            val d = data ?: return null
-            Servicio(
-                id = id,
-                title       = d["title"]       as? String ?: "",
-                description = d["description"] as? String ?: "",
-                image       = d["image"]       as? String ?: "",
-                imagenes    = (d["imagenes"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-                imagenesCreditos = (d["imagenesCreditos"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-                precio      = price,
-                categoria   = d["categoria"]   as? String ?: "",
-                duracion    = d["duracion"]    as? String ?: "",
-                idioma      = d["idioma"]      as? String ?: "",
-                ubicacion   = d["ubicacion"]   as? String ?: "",
-                lat         = (d["lat"]    as? Number)?.toDouble() ?: 0.0,
-                lng         = (d["lng"]    as? Number)?.toDouble() ?: 0.0,
-                incluye     = d["incluye"]     as? String ?: "",
-                activo      = d["activo"]      as? Boolean ?: true,
-                whatsapp    = d["whatsapp"]    as? String ?: "",
-                companyId   = d["companyId"]   as? String ?: "",
-                cupoMaximo  = (d["cupoMaximo"] as? Number)?.toInt(),
-                cupoActual  = (d["cupoActual"] as? Number)?.toInt(),
-                title_en       = d["title_en"]       as? String ?: "",
-                description_en = d["description_en"] as? String ?: "",
-                incluye_en     = d["incluye_en"]     as? String ?: ""
-            )
+        val d = data ?: return null
+        fun texto(campo: String) = d[campo] as? String ?: ""
+        fun textos(campo: String) = (d[campo] as? List<*>)?.filterIsInstance<String>().orEmpty()
+        // Los paneles guardan un Timestamp; los servicios cargados por script, "yyyy-MM-dd"
+        fun fecha(campo: String) = when (val v = d[campo]) {
+            is com.google.firebase.Timestamp -> isoUtc(v.toDate())
+            is String -> v.take(10).takeIf { utcMillis(it) != null }
+            else -> null
         }
+        return Servicio(
+            id = id,
+            title = texto("title"),
+            description = texto("description"),
+            image = texto("image"),
+            imagenes = textos("imagenes"),
+            imagenesCreditos = textos("imagenesCreditos"),
+            precio = numero(d["price"]) ?: 0.0,
+            categoria = texto("categoria"),
+            duracion = texto("duracion"),
+            idioma = texto("idioma"),
+            ubicacion = texto("ubicacion"),
+            lat = numero(d["lat"]) ?: 0.0,
+            lng = numero(d["lng"]) ?: 0.0,
+            incluye = texto("incluye"),
+            activo = d["activo"] as? Boolean ?: true,
+            whatsapp = texto("whatsapp"),
+            companyId = texto("companyId"),
+            oferta = Oferta(
+                desde = fecha("from"), hasta = fecha("until"),
+                horaDesde = texto("horaDesde").ifBlank { null }, horaHasta = texto("horaHasta").ifBlank { null },
+                cupoMaximo = numero(d["cupoMaximo"])?.toInt()
+            ),
+            title_en = texto("title_en"),
+            description_en = texto("description_en"),
+            incluye_en = texto("incluye_en")
+        )
     }
 
     suspend fun fetchServicios(): List<Servicio> =
@@ -88,8 +94,9 @@ object FirestoreRepository {
         personas: Int,
         total: Double,
         acompanantes: List<Map<String, Any>> = emptyList(),
-        comentario: String = ""
-    ): String? {
+        comentario: String = "",
+        idioma: String = "es" // el de los emails
+    ): String {
         // "pasajeros" (mismo esquema que la web: titular + acompañantes,
         // cada uno con nombre/dni/fechaNacimiento) en vez de "acompanantes"
         // — ese campo nunca lo leía nadie, ni el móvil ni el seller web.
@@ -112,52 +119,65 @@ object FirestoreRepository {
             "total"      to total,
             "pasajeros"  to pasajeros,
             "estado"     to "pendiente",
+            "idioma"     to idioma,
             "timestamp"  to com.google.firebase.firestore.FieldValue.serverTimestamp()
         )
         if (comentario.isNotBlank()) data["comentario"] = comentario.trim()
 
-        val servicioIds = servicios.mapNotNull { it["id"] as? String }
-        if (servicioIds.isEmpty()) {
-            data["companyIds"] = emptyList<String>()
-            return try { db.collection("reservas").add(data).await().id }
-            catch (e: Exception) { e.printStackTrace(); null }
-        }
-
-        // Mismo criterio que la web (saveReservaTransaccional): valida y
-        // descuenta cupoMaximo/cupoActual de cada servicio del carrito
-        // dentro de una sola transacción, antes de crear la reserva.
-        // "companyIds" sale de los servicios leídos (no del carrito): con eso
-        // cada seller ve solo las reservas de su empresa (ver firestore.rules).
-        suspend fun intentar(): String = db.runTransaction { transaction ->
-            // Firestore exige hacer todas las lecturas antes de la primera
-            // escritura: leer y descontar servicio por servicio hacía fallar
-            // las reservas con más de una experiencia.
-            val leidos = servicios.mapNotNull { s ->
-                val id = s["id"] as? String ?: return@mapNotNull null
-                val ref = db.collection("servicios").document(id)
-                Triple(s, ref, transaction.get(ref))
-            }
-            val companyIds = leidos.mapNotNull { (_, _, snap) ->
-                snap.getString("companyId")?.takeIf { it.isNotBlank() }
+        val ids = servicios.mapNotNull { (it["id"] as? String)?.takeIf(String::isNotBlank) }.distinct()
+        return conReintento { transaction ->
+            // "companyIds" sale de los servicios leídos (no del carrito): con eso
+            // cada seller ve solo las reservas de su empresa (ver firestore.rules).
+            val companyIds = ids.mapNotNull { id ->
+                transaction.get(db.collection("servicios").document(id)).getString("companyId")?.takeIf { it.isNotBlank() }
             }.distinct()
-
-            leidos.forEach { (s, ref, snap) ->
-                val cupoMaximo = snap.getLong("cupoMaximo") ?: return@forEach // sin límite de cupo
-                val cupoActual = snap.getLong("cupoActual") ?: cupoMaximo
-                val personasPedidas = (s["personas"] as? Number)?.toLong() ?: 1L
-                if (cupoActual < personasPedidas) throw CupoInsuficienteException(s["title"] as? String ?: "")
-                transaction.update(ref, "cupoActual", cupoActual - personasPedidas)
-            }
+            val ocupar = prepararCupos(transaction, emptyList(), servicios)
+            ocupar()
             val reservaRef = db.collection("reservas").document()
             transaction.set(reservaRef, data + ("companyIds" to companyIds))
             reservaRef.id
-        }.await()
+        }
+    }
 
+    // ── Lugares por día (mismo contrato que la web, ver firestore.js)
+    // "cupoMaximo" es el tope de personas por día y "cupos/{fecha}.ocupados" lo ya
+    // reservado. Se ocupan en la transacción que guarda la reserva; los libera
+    // functions/cupos.js, porque las reglas no dejan bajarlos desde el cliente.
+    private fun refCupo(servicioId: String, fecha: String) =
+        db.collection("servicios").document(servicioId).collection("cupos").document(fecha)
+
+    suspend fun fetchLugares(servicioId: String, fecha: String, cupoMaximo: Int): Int {
+        val ocupados = refCupo(servicioId, fecha).get().await().getLong("ocupados") ?: 0L
+        return (cupoMaximo - ocupados.toInt()).coerceAtLeast(0)
+    }
+
+    // Lee y valida los lugares que "despues" suma sobre "antes". Devuelve la función que
+    // los ocupa: Firestore exige hacer todas las lecturas antes de la primera escritura.
+    private fun prepararCupos(
+        transaction: Transaction, antes: List<Map<*, *>>, despues: List<Map<*, *>>
+    ): () -> Unit {
+        val previos = personasPorDia(antes)
+        val nuevos = personasPorDia(despues).mapNotNull { (clave, n) ->
+            val suma = n - (previos[clave] ?: 0)
+            if (suma <= 0) return@mapNotNull null
+            val (id, fecha) = clave.split("/")
+            val maximo = numero(transaction.get(db.collection("servicios").document(id)).get("cupoMaximo"))
+                ?: return@mapNotNull null // borrado o sin límite
+            val ocupados = (transaction.get(refCupo(id, fecha)).getLong("ocupados") ?: 0L) + suma
+            if (ocupados > maximo)
+                throw CupoInsuficienteException(despues.first { it["id"] == id }["title"] as? String ?: "")
+            refCupo(id, fecha) to ocupados
+        }
+        return { nuevos.forEach { (ref, ocupados) -> transaction.set(ref, mapOf("ocupados" to ocupados)) } }
+    }
+
+    // Si otro turista ocupa lugares del mismo día en el medio, la escritura sale con un
+    // número viejo y la rechazan las reglas: se vuelve a leer y a validar (igual que la web)
+    private suspend fun <T> conReintento(transaccion: (Transaction) -> T): T {
+        suspend fun intentar(): T = db.runTransaction { transaccion(it) }.await()
         return try {
             intentar()
         } catch (e: FirebaseFirestoreException) {
-            // Si otro turista reservó en el medio, el descuento sale con un cupo
-            // viejo y lo rechazan las reglas: se vuelve a leer y a validar (igual que la web)
             if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
             intentar()
         }
@@ -306,8 +326,13 @@ object FirestoreRepository {
     }
 
     suspend fun actualizarPasajeros(reservaId: String, servicios: List<Map<String, Any>>, nuevoTotal: Double) {
-        db.collection("reservas").document(reservaId)
-            .update(mapOf("servicios" to servicios, "total" to nuevoTotal)).await()
+        val ref = db.collection("reservas").document(reservaId)
+        conReintento { transaction ->
+            val antes = (transaction.get(ref).get("servicios") as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()
+            val ocupar = prepararCupos(transaction, antes, servicios)
+            ocupar()
+            transaction.update(ref, mapOf("servicios" to servicios, "total" to nuevoTotal))
+        }
     }
 
     // Mismo contrato que updatePasajeros() de la web: reemplaza la lista
@@ -411,8 +436,8 @@ object FirestoreRepository {
     // Item de "servicios" de una reserva -> Servicio para el mapa; null si no tiene ubicación
     private fun Map<*, *>.toServicioConUbicacion(): Servicio? {
         val id  = this["id"]  as? String ?: return null
-        val lat = (this["lat"] as? Number)?.toDouble() ?: 0.0
-        val lng = (this["lng"] as? Number)?.toDouble() ?: 0.0
+        val lat = numero(this["lat"]) ?: 0.0
+        val lng = numero(this["lng"]) ?: 0.0
         if (lat == 0.0 && lng == 0.0) return null
         return Servicio(
             id     = id,

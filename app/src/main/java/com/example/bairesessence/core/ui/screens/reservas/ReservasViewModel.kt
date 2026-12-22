@@ -4,6 +4,7 @@ import com.example.bairesessence.R
 import com.example.bairesessence.core.idioma.texto
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bairesessence.data.firebase.CupoInsuficienteException
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,7 +60,10 @@ class ReservasViewModel : ViewModel() {
                         } else r
                     }
                 }
-            }.onFailure { _mutacionError.value = texto(R.string.no_se_pudieron_actualizar_los_pasajeros) }
+            }.onFailure {
+                _mutacionError.value = if (it is CupoInsuficienteException) texto(R.string.sin_cupo_para, it.titulo)
+                    else texto(R.string.no_se_pudieron_actualizar_los_pasajeros)
+            }
         }
     }
 

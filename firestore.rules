@@ -45,9 +45,7 @@ service cloud.firestore {
     }
 
     // Servicios (experiencias) — lectura pública; escritura solo seller/admin,
-    // salvo "cupoActual": cualquier usuario autenticado puede descontarlo
-    // (nunca subirlo) como parte de la transacción que crea una reserva
-    // (saveReservaTransaccional en la web, crearReserva en el móvil).
+    // salvo los lugares ocupados por día, en la subcolección "cupos".
     // La agencia sin aprobar solo crea, edita y borra borradores propios
     // (companyId == su uid, activo == false): no se ven en el catálogo.
     match /servicios/{id} {
@@ -62,11 +60,27 @@ service cloud.firestore {
       );
       allow update: if request.auth != null && (
         isSeller() || isAdmin() ||
-        (isSellerPendiente() && borradorPropio(resource.data) && borradorPropio(request.resource.data)) ||
-        (resource.data.diff(request.resource.data).affectedKeys().hasOnly(['cupoActual']) &&
-         request.resource.data.cupoActual < resource.data.cupoActual &&
-         request.resource.data.cupoActual >= 0)
+        (isSellerPendiente() && borradorPropio(resource.data) && borradorPropio(request.resource.data))
       );
+
+      // Lugares ocupados por día (docId "AAAA-MM-DD"). El turista los ocupa en
+      // la misma transacción en que reserva o cambia su reserva, sin pasarse
+      // de "cupoMaximo". Liberarlos queda para functions/cupos.js.
+      match /cupos/{fecha} {
+        allow read: if true;
+        allow create: if request.auth != null && (isSeller() || isAdmin() || ocupa(0));
+        allow update: if request.auth != null && (isSeller() || isAdmin() || ocupa(resource.data.ocupados));
+        allow delete: if isAdmin();
+
+        function ocupa(antes) {
+          return fecha.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+            && request.resource.data.keys().hasOnly(['ocupados'])
+            && request.resource.data.ocupados is int
+            && request.resource.data.ocupados > antes
+            && request.resource.data.ocupados
+               <= get(/databases/$(database)/documents/servicios/$(id)).data.cupoMaximo;
+        }
+      }
 
       function borradorPropio(data) {
         return data.get('companyId', '') == request.auth.uid

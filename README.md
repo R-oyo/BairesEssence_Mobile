@@ -148,7 +148,7 @@ pendiente → confirmada_usuario → confirmada → pagada → finalizada
 
 ## Backend (Cloud Functions)
 
-El código está en `functions/`. Hay cuatro funciones:
+El código está en `functions/`. Hay cinco funciones:
 
 | Función | Tipo | Descripción |
 |---|---|---|

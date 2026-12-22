@@ -223,19 +223,19 @@ fun DetalleScreen(
                 Spacer(Modifier.height(16.dp))
 
                 // Info rápida
-                val cupos = s.cuposDisponibles
-                if (s.duracion.isNotBlank() || s.idioma.isNotBlank() || s.ubicacion.isNotBlank() || cupos != null) {
+                val oferta = s.oferta
+                if (s.duracion.isNotBlank() || s.idioma.isNotBlank() || s.ubicacion.isNotBlank() || oferta.desde != null) {
                     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BESurface)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (s.duracion.isNotBlank()) InfoRow(Icons.Default.Schedule, stringResource(R.string.duracion), s.duracion)
                             if (s.idioma.isNotBlank()) InfoRow(Icons.Default.Language, stringResource(R.string.idioma), s.idioma)
                             if (s.ubicacion.isNotBlank()) InfoRow(Icons.Default.LocationOn, stringResource(R.string.ubicacion), s.ubicacion)
-                            if (s.desdeIso != null) InfoRow(Icons.Default.DateRange, stringResource(R.string.disponible),
-                                rangoLegible(s.desdeIso, s.hastaIso ?: "…", stringResource(R.string.codigo_idioma)))
-                            if (cupos != null) InfoRow(
-                                Icons.Default.Group, stringResource(R.string.cupos),
-                                if (cupos > 0) stringResource(R.string.cupos_disponibles, cupos) else stringResource(R.string.sin_cupos)
-                            )
+                            if (oferta.desde != null) InfoRow(Icons.Default.DateRange, stringResource(R.string.disponible),
+                                rangoLegible(oferta.desde, oferta.hasta ?: "…", stringResource(R.string.codigo_idioma)))
+                            if (oferta.horarios.isNotEmpty()) InfoRow(Icons.Default.Schedule, stringResource(R.string.horarios),
+                                listOf(oferta.horarios.first(), oferta.horarios.last()).distinct().joinToString(" – "))
+                            if (oferta.cupoMaximo != null) InfoRow(Icons.Default.Group, stringResource(R.string.cupos),
+                                stringResource(R.string.lugares_por_dia, oferta.cupoMaximo))
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -298,7 +298,7 @@ fun DetalleScreen(
                             Text("$personas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
                             IconButton(
                                 onClick = { personas++ },
-                                enabled = cupos == null || personas < cupos
+                                enabled = oferta.cupoMaximo == null || personas < oferta.cupoMaximo
                             ) { Text("+", color = BEPrimary, style = MaterialTheme.typography.titleLarge) }
                         }
                     }
@@ -401,7 +401,6 @@ fun DetalleScreen(
                         carritoVm.agregarItem(s.paraCarrito(personas))
                         navController.popBackStack()
                     },
-                    enabled = s.cuposDisponibles != 0,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BEPrimary)

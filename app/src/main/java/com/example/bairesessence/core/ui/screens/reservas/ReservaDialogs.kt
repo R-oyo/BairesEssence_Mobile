@@ -13,11 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.bairesessence.R
-import com.example.bairesessence.core.ui.components.FechaDialog
-import com.example.bairesessence.core.ui.components.HoraDialog
+import com.example.bairesessence.core.ui.components.DiaYHorario
 import com.example.bairesessence.core.ui.theme.*
-import com.example.bairesessence.data.model.hoyIso
-import com.example.bairesessence.data.model.rangoLegible
+import com.example.bairesessence.data.firebase.FirestoreRepository
+import com.example.bairesessence.data.model.Oferta
 import com.example.bairesessence.data.model.tieneFecha
 
 // Mismo esquema que el "pasajeros[]" de la web (titular en el índice 0 +
@@ -126,10 +125,13 @@ internal fun ExperienciasDialog(
         mutableStateOf(servicios.map { if (tieneFecha(it, checkin, checkout)) it["fecha"] as String else "" })
     }
     var horarios by remember { mutableStateOf(servicios.map { it["horario"] as? String ?: "" }) }
-    var eligeFecha by remember { mutableStateOf<Int?>(null) }
-    var eligeHora by remember { mutableStateOf<Int?>(null) }
+    // La reserva no guarda cuándo se ofrece cada experiencia: se lee del catálogo
+    val ofertas by produceState(emptyMap<String, Oferta>()) {
+        value = servicios.mapNotNull { it["id"] as? String }.associateWith { id ->
+            runCatching { FirestoreRepository.fetchServicioById(id) }.getOrNull()?.oferta ?: Oferta()
+        }
+    }
     var eliminados by remember { mutableStateOf(setOf<Int>()) }
-    val idioma = stringResource(R.string.codigo_idioma)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -174,13 +176,14 @@ internal fun ExperienciasDialog(
                                     Text("+", color = BEPrimary, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                BotonSecundario(
-                                    if (fechas[i].isBlank()) stringResource(R.string.elegir_dia) else rangoLegible(fechas[i], null, idioma),
-                                    Modifier.weight(1f), onClick = { eligeFecha = i })
-                                BotonSecundario(
-                                    horarios[i].ifBlank { stringResource(R.string.horario) },
-                                    Modifier.weight(1f), onClick = { eligeHora = i })
+                            ofertas[svc["id"]]?.let { oferta ->
+                                val guardadas = (svc["personas"] as? Number)?.toInt() ?: 1
+                                DiaYHorario(
+                                    svc["id"] as String, oferta, checkin, checkout, fechas[i], horarios[i], personas,
+                                    propios = if (svc["fecha"] == fechas[i]) guardadas else 0,
+                                    onFecha = { f -> fechas = fechas.toMutableList().also { it[i] = f } },
+                                    onHorario = { h -> horarios = horarios.toMutableList().also { it[i] = h } }
+                                )
                             }
                         }
                     }
@@ -210,21 +213,5 @@ internal fun ExperienciasDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar), color = BETextSecond) }
         }
     )
-
-    eligeFecha?.let { i ->
-        FechaDialog(
-            actual = fechas[i],
-            desde = maxOf(checkin, hoyIso()), hasta = checkout,
-            onConfirm = { f -> fechas = fechas.toMutableList().also { it[i] = f }; eligeFecha = null },
-            onDismiss = { eligeFecha = null }
-        )
-    }
-    eligeHora?.let { i ->
-        HoraDialog(
-            actual = horarios[i],
-            onConfirm = { h -> horarios = horarios.toMutableList().also { it[i] = h }; eligeHora = null },
-            onDismiss = { eligeHora = null }
-        )
-    }
 }
 

@@ -2,6 +2,7 @@ package com.example.bairesessence
 
 import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
 import com.example.bairesessence.data.model.ItemCarrito
+import com.example.bairesessence.data.model.Oferta
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -68,12 +69,26 @@ class CarritoViewModelTest {
     fun `avisa que experiencias no se ofrecen en las fechas del viaje`() {
         val vm = CarritoViewModel()
         vm.agregarItem(item("libre", 1000.0))
-        vm.agregarItem(item("enero", 1000.0).copy(desde = "2027-01-01", hasta = "2027-01-31"))
+        vm.agregarItem(item("enero", 1000.0).copy(oferta = Oferta(desde = "2099-01-01", hasta = "2099-01-31")))
         assertTrue(vm.fueraDeFecha().isEmpty())
-        vm.setFechas("2026-12-26", "2026-12-28")
+        vm.setFechas("2098-12-26", "2098-12-28")
         assertEquals(listOf("enero"), vm.fueraDeFecha().map { it.servicioId })
-        vm.setFechas("2026-12-30", "2027-01-01")
+        vm.setFechas("2098-12-30", "2099-01-01")
         assertTrue(vm.fueraDeFecha().isEmpty())
+    }
+
+    @Test
+    fun `no deja seguir sin el dia y el horario de cada actividad`() {
+        val vm = CarritoViewModel()
+        vm.agregarItem(item("a", 1000.0).copy(oferta = Oferta(horaDesde = "20:00", horaHasta = "21:00")))
+        vm.setFechas("2099-03-10", "2099-03-12")
+        assertTrue(vm.faltaElegir())
+        vm.elegirDia("a", "2099-03-11")
+        assertTrue(vm.faltaElegir())
+        vm.elegirHorario("a", "20:30")
+        assertFalse(vm.faltaElegir())
+        vm.setFechas("2099-04-01", "2099-04-03") // el día elegido quedó fuera del viaje
+        assertTrue(vm.faltaElegir())
     }
 
     @Test

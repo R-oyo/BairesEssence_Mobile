@@ -3,7 +3,6 @@ package com.example.bairesessence.core.ui.screens.carrito
 import androidx.lifecycle.ViewModel
 import com.example.bairesessence.data.model.ItemCarrito
 import com.example.bairesessence.data.model.ResumenReserva
-import com.example.bairesessence.data.model.fechasSeCruzan
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,11 +39,7 @@ class CarritoViewModel : ViewModel() {
     }
 
     fun actualizarPersonas(servicioId: String, personas: Int) {
-        _state.update { s ->
-            s.copy(items = s.items.map { i ->
-                if (i.servicioId == servicioId) i.copy(personas = personas.coerceAtLeast(1)) else i
-            })
-        }
+        cambiar(servicioId) { it.copy(personas = personas.coerceAtLeast(1)) }
     }
 
     fun estaEnCarrito(servicioId: String) = _state.value.items.any { it.servicioId == servicioId }
@@ -52,8 +47,17 @@ class CarritoViewModel : ViewModel() {
     /** Experiencias del carrito que no se ofrecen en las fechas elegidas. */
     fun fueraDeFecha(): List<ItemCarrito> = _state.value.run {
         if (checkin.isBlank()) emptyList()
-        else items.filterNot { fechasSeCruzan(it.desde, it.hasta, checkin, checkout) }
+        else items.filter { it.oferta.diasPosibles(checkin, checkout) == null }
     }
+
+    /** Falta elegir el día o el horario de alguna actividad. */
+    fun faltaElegir(): Boolean = _state.value.run { items.any { !it.listo(checkin, checkout) } }
+
+    fun elegirDia(servicioId: String, fecha: String) = cambiar(servicioId) { it.copy(fecha = fecha) }
+    fun elegirHorario(servicioId: String, horario: String) = cambiar(servicioId) { it.copy(horario = horario) }
+
+    private fun cambiar(servicioId: String, cambio: (ItemCarrito) -> ItemCarrito) =
+        _state.update { s -> s.copy(items = s.items.map { if (it.servicioId == servicioId) cambio(it) else it }) }
 
     /** Vacía el carrito después de reservar y guarda el resumen. */
     fun reservaHecha() {

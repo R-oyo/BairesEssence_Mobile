@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.bairesessence.core.navigation.Screen
 import com.example.bairesessence.core.ui.screens.carrito.CarritoViewModel
+import com.example.bairesessence.core.ui.components.DiaYHorario
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.CupoInsuficienteException
 import com.example.bairesessence.data.firebase.FirestoreRepository
@@ -47,7 +48,8 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
         containerColor = BESurface,
         title = {
             if (paso == 0) {
-                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.mi_carrito), style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold, color = BETextPrimary)
                     if (state.items.isNotEmpty())
@@ -104,6 +106,15 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                         IconButton(onClick = { carritoVm.actualizarPersonas(item.servicioId, item.personas + 1) }) {
                                             Text("+", color = BEPrimary, fontWeight = FontWeight.Bold)
                                         }
+                                    }
+                                    Column(Modifier.padding(end = 12.dp, bottom = 8.dp)) {
+                                        DiaYHorario(
+                                            item.servicioId, item.oferta, state.checkin, state.checkout,
+                                            fecha = item.diaPara(state.checkin, state.checkout),
+                                            horario = item.horarioElegido, personas = item.personas,
+                                            onFecha = { carritoVm.elegirDia(item.servicioId, it); error = null },
+                                            onHorario = { carritoVm.elegirHorario(item.servicioId, it); error = null }
+                                        )
                                     }
                                 }
                             }
@@ -207,6 +218,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                 carritoVm.fueraDeFecha().isNotEmpty() -> error = texto(
                                     R.string.no_disponible_en_tus_fechas,
                                     carritoVm.fueraDeFecha().joinToString(", ") { it.title })
+                                carritoVm.faltaElegir() -> error = texto(R.string.elegi_dia_y_horario)
                                 else -> { error = null; paso = 1 }
                             }
                         },
@@ -242,7 +254,9 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             val serviciosMap = state.items.map { it2 ->
                                 mapOf("id" to it2.servicioId, "title" to it2.title, "image" to it2.image,
                                     "price" to it2.precio, "personas" to it2.personas,
-                                    "lat" to it2.lat, "lng" to it2.lng)
+                                    "lat" to it2.lat, "lng" to it2.lng,
+                                    "fecha" to it2.diaPara(state.checkin, state.checkout)) +
+                                    if (it2.horarioElegido.isBlank()) emptyMap() else mapOf("horario" to it2.horarioElegido)
                             }
                             runCatching {
                                 FirestoreRepository.crearReserva(
@@ -253,14 +267,13 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                     personas = state.items.sumOf { it2 -> it2.personas },
                                     total = carritoVm.total,
                                     acompanantes = acompMap,
-                                    comentario = comentario
+                                    comentario = comentario,
+                                    idioma = texto(R.string.codigo_idioma)
                                 )
-                            }.onSuccess { id ->
+                            }.onSuccess {
                                 guardando = false
-                                if (id != null) {
-                                    carritoVm.reservaHecha(); onClose()
-                                    navController.navigate(Screen.ReservaExitosa.route)
-                                } else error = texto(R.string.error_al_confirmar_intenta_de_nuevo)
+                                carritoVm.reservaHecha(); onClose()
+                                navController.navigate(Screen.ReservaExitosa.route)
                             }.onFailure { e ->
                                 guardando = false
                                 error = if (e is CupoInsuficienteException)
