@@ -23,6 +23,12 @@ fun reservaTerminada(checkout: String?, hoy: String = hoyIso()): Boolean {
     return iso < hoy
 }
 
+/** Viajes en curso o por venir, sin las canceladas y por fecha de llegada. */
+fun reservasDelItinerario(reservas: List<Map<String, Any>>, hoy: String = hoyIso()): List<Map<String, Any>> =
+    reservas
+        .filter { it["estado"] != "cancelada" && !reservaTerminada(it["checkout"] as? String, hoy) }
+        .sortedBy { it["checkin"] as? String ?: "" }
+
 /** true si el viaje ya pasó y la reserva nunca llegó a pagarse. */
 fun reservaVencida(reserva: Map<String, Any>, hoy: String = hoyIso()): Boolean =
     (reserva["estado"] as? String ?: "pendiente") in listOf("pendiente", "confirmada_usuario", "confirmada") &&

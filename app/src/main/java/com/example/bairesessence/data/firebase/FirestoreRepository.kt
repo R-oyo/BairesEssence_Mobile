@@ -3,6 +3,7 @@ package com.example.bairesessence.data.firebase
 import com.example.bairesessence.data.model.Paquete
 import com.example.bairesessence.data.model.Servicio
 import com.example.bairesessence.data.model.reservaTerminada
+import com.example.bairesessence.data.model.reservasDelItinerario
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.tasks.await
@@ -423,17 +424,13 @@ object FirestoreRepository {
         )
     }
 
-    suspend fun fetchServiciosDeItinerario(userId: String): List<Servicio> {
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-        return fetchReservasByUser(userId)
-            .filter { (it["checkin"] as? String ?: "") >= today }
-            .filter { (it["estado"] as? String) !in listOf("cancelada") }
+    suspend fun fetchServiciosDeItinerario(userId: String): List<Servicio> =
+        reservasDelItinerario(fetchReservasByUser(userId))
             .flatMap { r ->
                 val svcs = r["servicios"] as? List<*> ?: return@flatMap emptyList()
                 svcs.filterIsInstance<Map<*, *>>().mapNotNull { it.toServicioConUbicacion() }
             }
             .distinctBy { it.id }
-    }
 
     // ── Paquetes ───────────────────────────────────────────
     suspend fun fetchPaquetes(): List<Paquete> =

@@ -9,6 +9,7 @@ import com.example.bairesessence.data.model.linkWhatsapp
 import com.example.bairesessence.data.model.rangoLegible
 import com.example.bairesessence.data.model.reservaTerminada
 import com.example.bairesessence.data.model.reservaVencida
+import com.example.bairesessence.data.model.reservasDelItinerario
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,6 +30,19 @@ class ReservaTest {
     fun `la que termina hoy o despues sigue activa`() {
         assertFalse(reservaTerminada("2026-12-21", hoy))
         assertFalse(reservaTerminada("01/02/2027", hoy))
+    }
+
+    @Test
+    fun `el itinerario muestra lo que esta en curso o por venir, por fecha`() {
+        fun r(id: String, desde: String, hasta: String, estado: String = "pendiente") =
+            mapOf("id" to id, "checkin" to desde, "checkout" to hasta, "estado" to estado)
+        val lista = listOf(
+            r("futura", "2027-01-10", "2027-01-12"),
+            r("en curso", "2026-12-20", "2026-12-23", "pagada"),
+            r("pasada", "2026-07-12", "2026-07-17"),
+            r("cancelada", "2027-01-01", "2027-01-03", "cancelada")
+        )
+        assertEquals(listOf("en curso", "futura"), reservasDelItinerario(lista, hoy).map { it["id"] })
     }
 
     @Test

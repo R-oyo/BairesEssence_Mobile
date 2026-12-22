@@ -28,13 +28,11 @@ import com.example.bairesessence.core.ui.components.etiquetaEstado
 import com.example.bairesessence.core.ui.theme.*
 import com.example.bairesessence.data.firebase.FirestoreRepository
 import com.example.bairesessence.data.model.rangoLegible
+import com.example.bairesessence.data.model.reservasDelItinerario
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 data class Actividad(val id: String = "", val time: String = "", val title: String = "", val description: String = "")
 
@@ -45,12 +43,13 @@ fun ItineraryScreen(navController: NavController) {
     val db = FirebaseFirestore.getInstance()
     val user = auth.currentUser
     val userId = user?.uid
-    val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
     val scope = rememberCoroutineScope()
 
     val actividades = remember { mutableStateListOf<Actividad>() }
     var reservas by remember { mutableStateOf(listOf<Map<String, Any>>()) }
     var cargando by remember { mutableStateOf(true) }
+    var cargandoReservas by remember { mutableStateOf(userId != null) }
+    var errorReservas by remember { mutableStateOf(false) }
     var mostrarAgregarActividad by remember { mutableStateOf(false) }
 
     DisposableEffect(userId) {
@@ -74,13 +73,11 @@ fun ItineraryScreen(navController: NavController) {
         onDispose { reg?.remove() }
     }
 
-    LaunchedEffect(user?.email) {
-        if (user?.email != null) {
-            runCatching {
-                reservas = FirestoreRepository.fetchReservasByUser(user.uid)
-                    .filter { (it["checkin"] as? String ?: "") >= today }
-                    .filter { (it["estado"] as? String) !in listOf("cancelada") }
-            }
+    LaunchedEffect(userId) {
+        if (userId != null) {
+            runCatching { reservas = reservasDelItinerario(FirestoreRepository.fetchReservasByUser(userId)) }
+                .onFailure { errorReservas = true }
+            cargandoReservas = false
         }
     }
 
@@ -107,11 +104,11 @@ fun ItineraryScreen(navController: NavController) {
         bottomBar = { BottomBar(navController) },
         containerColor = BEBackground
     ) { innerPadding ->
-        if (cargando) {
+        if (cargando || cargandoReservas) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = BEPrimary)
             }
-        } else if (actividades.isEmpty() && reservas.isEmpty()) {
+        } else if (actividades.isEmpty() && reservas.isEmpty() && !errorReservas) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.DateRange, contentDescription = null, tint = BETextMuted, modifier = Modifier.size(48.dp))
@@ -126,6 +123,13 @@ fun ItineraryScreen(navController: NavController) {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (errorReservas) {
+                    item {
+                        Text(stringResource(R.string.error_al_cargar_reservas),
+                            style = MaterialTheme.typography.bodyMedium, color = BEError)
+                    }
+                }
+
                 // ── Próximas reservas
                 if (reservas.isNotEmpty()) {
                     item {
