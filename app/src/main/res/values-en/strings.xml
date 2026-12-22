@@ -127,7 +127,7 @@
     <string name="la_contrasena_debe_tener_al_menos">The password must be at least 6 characters long.</string>
     <string name="la_experiencia">the experience</string>
     <string name="la_recibe_el_equipo_de_baires">It goes to the Baires Essence team, not to the provider.</string>
-    <string name="landing_titulo">Discover Buenos Aires\nlike never before</string>
+    <string name="landing_titulo">Book your next\nexperience in Buenos Aires</string>
     <string name="las_contrasenas_no_coinciden">Passwords do not match.</string>
     <string name="limpiar_busqueda">Clear search</string>
     <string name="mail_enviado_revisa_tu_bandeja">Email sent. Check your inbox.</string>
@@ -230,7 +230,7 @@
     <string name="total_a_pagar">Total to pay</string>
     <string name="total_del_paquete">Package total</string>
     <string name="total_estimado">Estimated total</string>
-    <string name="tours_gastronomia_cultura_y_experiencias_unicas">Tours, food, culture and unique experiences curated for you.</string>
+    <string name="tours_gastronomia_cultura_y_experiencias_unicas">Tours, food, transfers and experiences. You choose, you book and the guide confirms.</string>
     <string name="tu_carrito_esta_vacio">Your cart is empty</string>
     <string name="tu_cuenta_esta_desactivada">Your account is deactivated.</string>
     <string name="tu_cuenta_no_esta_verificada">Your account is not verified.</string>

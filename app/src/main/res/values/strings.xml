@@ -129,7 +129,7 @@
     <string name="la_contrasena_debe_tener_al_menos">La contraseña debe tener al menos 6 caracteres.</string>
     <string name="la_experiencia">la experiencia</string>
     <string name="la_recibe_el_equipo_de_baires">La recibe el equipo de Baires Essence, no el prestador.</string>
-    <string name="landing_titulo">Descubrí Buenos Aires\ncomo nunca antes</string>
+    <string name="landing_titulo">Reservá tu próxima\nexperiencia en Buenos Aires</string>
     <string name="las_contrasenas_no_coinciden">Las contraseñas no coinciden.</string>
     <string name="limpiar_busqueda">Limpiar búsqueda</string>
     <string name="mail_enviado_revisa_tu_bandeja">Mail enviado. Revisá tu bandeja.</string>
@@ -232,7 +232,7 @@
     <string name="total_a_pagar">Total a pagar</string>
     <string name="total_del_paquete">Total del paquete</string>
     <string name="total_estimado">Total estimado</string>
-    <string name="tours_gastronomia_cultura_y_experiencias_unicas">Tours, gastronomía, cultura y experiencias únicas curadas para vos.</string>
+    <string name="tours_gastronomia_cultura_y_experiencias_unicas">Tours, gastronomía, traslados y experiencias. Elegís, reservás y el guía te confirma.</string>
     <string name="tu_carrito_esta_vacio">Tu carrito está vacío</string>
     <string name="tu_cuenta_esta_desactivada">Tu cuenta está desactivada.</string>
     <string name="tu_cuenta_no_esta_verificada">Tu cuenta no está verificada.</string>
