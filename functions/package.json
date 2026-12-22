@@ -8,13 +8,16 @@
     "test": "node --test",
     "test:emulador": "firebase emulators:exec --only firestore --project demo-baires \"node --test --test-concurrency=1 pagada.emulador.js cupos.emulador.js\""
   },
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "main": "index.js",
   "dependencies": {
+    "axios": "^1.7.0",
     "express": "^4.19.0",
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^6.1.0",
-    "axios": "^1.7.0"
+    "nodemailer": "^11.1.0"
   },
   "private": true
 }

@@ -1,13 +1,16 @@
 const { onRequest } = require("firebase-functions/v2/https");
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const express = require("express");
 const axios = require("axios");
+const nodemailer = require("nodemailer");
 const { calcularCobro } = require("./cobro");
 const { marcarPagada: marcarPagadaEn } = require("./pagada");
-const { ajustarCupos } = require("./cupos");
-const { destinatariosAviso, avisoDeEstado } = require("./avisos");
+const { liberarLugares } = require("./cupos");
+const { finalizarViajes } = require("./finalizar");
+const { emailRecibida, emailDeEstado, emailsDeAviso } = require("./emails");
 
 // En Cloud Functions las credenciales de Admin salen del service account
 // del entorno (Application Default Credentials); no hace falta cargar un JSON.
@@ -19,9 +22,8 @@ const db = admin.firestore();
 const MP_ACCESS_TOKEN = defineSecret("MP_ACCESS_TOKEN");
 const PAYPAL_CLIENT_ID = defineSecret("PAYPAL_CLIENT_ID");
 const PAYPAL_CLIENT_SECRET = defineSecret("PAYPAL_CLIENT_SECRET");
-// Opcional: solo hace falta si la cuenta de EmailJS tiene "API calls" en
-// modo estricto (ver nota en onReservaCreada más abajo).
-const EMAILJS_PRIVATE_KEY = defineSecret("EMAILJS_PRIVATE_KEY");
+// Contraseña de aplicación de la cuenta de Gmail (no la contraseña normal)
+const GMAIL_APP_PASSWORD = defineSecret("GMAIL_APP_PASSWORD");
 
 // ── Config no sensible (parámetros con default; se pueden fijar en deploy).
 const PAYPAL_SANDBOX = defineString("PAYPAL_SANDBOX", { default: "true" });
@@ -35,16 +37,9 @@ const PAYPAL_WEBHOOK_ID = defineString("PAYPAL_WEBHOOK_ID", { default: "" });
 // URL pública de la API (Hosting); PayPal vuelve a ${API_BASE_URL}/paypalReturn.
 const API_BASE_URL = defineString("API_BASE_URL", { default: "https://baires-essence.web.app" });
 
-// EmailJS: vacíos por defecto -> onReservaCreada no manda nada hasta que
-// se configuren (ver README.md).
-const EMAILJS_SERVICE_ID = defineString("EMAILJS_SERVICE_ID", { default: "" });
-const EMAILJS_TEMPLATE_ID = defineString("EMAILJS_TEMPLATE_ID", { default: "" });
-const EMAILJS_PUBLIC_KEY = defineString("EMAILJS_PUBLIC_KEY", { default: "" });
-// Template del aviso al seller y al admin; vacío -> no se manda el aviso.
-const EMAILJS_TEMPLATE_AVISO_ID = defineString("EMAILJS_TEMPLATE_AVISO_ID", { default: "" });
+// Cuenta de Gmail que manda los emails de reserva; vacía -> no se manda ninguno.
+const GMAIL_USER = defineString("GMAIL_USER", { default: "" });
 const ADMIN_EMAIL = defineString("ADMIN_EMAIL", { default: "" });
-// Template que avisa al turista que su reserva se confirmó o se canceló.
-const EMAILJS_TEMPLATE_ESTADO_ID = defineString("EMAILJS_TEMPLATE_ESTADO_ID", { default: "" });
 
 const app = express();
 app.use(express.json());
@@ -342,91 +337,56 @@ exports.api = onRequest(
   app
 );
 
-// Manda un email con EmailJS. "variables" son las del template.
-async function enviarEmail(templateId, variables) {
-  const privateKey = EMAILJS_PRIVATE_KEY.value();
-  await axios.post("https://api.emailjs.com/api/v1.0/email/send", {
-    service_id: EMAILJS_SERVICE_ID.value(),
-    template_id: templateId,
-    user_id: EMAILJS_PUBLIC_KEY.value(),
-    ...(privateKey && { accessToken: privateKey }),
-    template_params: variables,
+// Manda los emails desde Gmail. Que falle uno no frena a los demás.
+async function enviarEmails(reservaId, emails) {
+  if (!GMAIL_USER.value()) {
+    console.log("GMAIL_USER sin configurar: se omiten los emails de la reserva.");
+    return;
+  }
+  const correo = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user: GMAIL_USER.value(), pass: GMAIL_APP_PASSWORD.value() },
   });
+  const res = await Promise.allSettled(emails.filter(Boolean).map((email) =>
+    correo.sendMail({ from: `"Baires Essence" <${GMAIL_USER.value()}>`, ...email })));
+  res.filter((r) => r.status === "rejected")
+    .forEach((r) => console.error(`Email de la reserva ${reservaId}:`, r.reason.message));
 }
 
-// ── Emails de una reserva nueva (RF-03, CP10) — dispara con cualquier
-// reserva, sin importar si la creó la web o el móvil: confirmación al turista
-// y aviso a las empresas de las experiencias y al admin. Si faltan los
-// parámetros EMAILJS_* no manda nada: es seguro desplegarlo sin configurar.
-//
-// Se configura en functions/.env (ver README.md). Los dos templates reciben
-// "email" (destinatario), fullname, checkin, checkout y servicios (títulos
-// separados por coma); el de aviso suma emailTurista, personas y comentario.
+// ── Reserva nueva, de la web o de la app (RF-03, CP10): confirmación al turista
+// y aviso a las empresas de las experiencias y al admin.
 exports.onReservaCreada = onDocumentCreated(
-  { document: "reservas/{reservaId}", region: "us-central1", secrets: [EMAILJS_PRIVATE_KEY] },
+  { document: "reservas/{reservaId}", region: "us-central1", secrets: [GMAIL_APP_PASSWORD] },
   async (event) => {
-    if (!EMAILJS_SERVICE_ID.value() || !EMAILJS_PUBLIC_KEY.value()) {
-      console.log("EmailJS no configurado — se omiten los emails de la reserva.");
-      return;
-    }
     const reserva = event.data?.data();
     if (!reserva) return;
-    const { reservaId } = event.params;
-
-    const variables = {
-      fullname: reserva.fullname || "",
-      checkin: reserva.checkin || "",
-      checkout: reserva.checkout || "",
-      servicios: (reserva.servicios || []).map((s) => s.title).filter(Boolean).join(", "),
-    };
-
-    const envios = [];
-    if (EMAILJS_TEMPLATE_ID.value() && reserva.email) {
-      envios.push(enviarEmail(EMAILJS_TEMPLATE_ID.value(), { ...variables, email: reserva.email }));
-    }
-    if (EMAILJS_TEMPLATE_AVISO_ID.value()) {
-      const ids = Array.isArray(reserva.companyIds) ? reserva.companyIds : [];
-      const empresas = ids.length
-        ? (await db.getAll(...ids.map((id) => db.collection("companies").doc(id)))).map((d) => d.data())
-        : [];
-      for (const email of destinatariosAviso(empresas, ADMIN_EMAIL.value())) {
-        envios.push(enviarEmail(EMAILJS_TEMPLATE_AVISO_ID.value(), {
-          ...variables,
-          email,
-          emailTurista: reserva.email || "",
-          personas: (reserva.servicios || []).reduce((n, s) => n + (Number(s.personas) || 1), 0),
-          comentario: reserva.comentario || "",
-        }));
-      }
-    }
-
-    // Que falle uno no frena a los demás
-    for (const r of await Promise.allSettled(envios)) {
-      if (r.status === "rejected") {
-        console.error(`Email de la reserva ${reservaId}:`, r.reason.response?.data || r.reason.message);
-      }
-    }
+    const ids = Array.isArray(reserva.companyIds) ? reserva.companyIds : [];
+    const empresas = ids.length
+      ? (await db.getAll(...ids.map((id) => db.collection("companies").doc(id)))).map((d) => d.data())
+      : [];
+    await enviarEmails(event.params.reservaId,
+      [emailRecibida(reserva), ...emailsDeAviso(reserva, empresas, ADMIN_EMAIL.value())]);
   }
 );
 
-// ── Aviso al turista cuando el seller o el admin confirman o cancelan su
-// reserva (CP11). El template recibe email, fullname, servicios, estado y motivo.
+// ── Aviso al turista cuando el seller o el admin confirman o cancelan su reserva (CP11).
 exports.onEstadoCambiado = onDocumentUpdated(
-  { document: "reservas/{reservaId}", region: "us-central1", secrets: [EMAILJS_PRIVATE_KEY] },
+  { document: "reservas/{reservaId}", region: "us-central1", secrets: [GMAIL_APP_PASSWORD] },
   async (event) => {
-    const aviso = avisoDeEstado(event.data?.before?.data(), event.data?.after?.data());
-    if (!aviso || !EMAILJS_SERVICE_ID.value() || !EMAILJS_PUBLIC_KEY.value() || !EMAILJS_TEMPLATE_ESTADO_ID.value()) return;
-    try {
-      await enviarEmail(EMAILJS_TEMPLATE_ESTADO_ID.value(), aviso);
-    } catch (err) {
-      console.error(`Aviso de estado de la reserva ${event.params.reservaId}:`, err.response?.data || err.message);
-    }
+    const email = emailDeEstado(event.data?.before?.data(), event.data?.after?.data());
+    if (email) await enviarEmails(event.params.reservaId, [email]);
   }
 );
 
-// ── Cupos: los devuelve al cancelar o borrar una reserva y los ajusta si
-// cambia la cantidad de personas (ver cupos.js).
+// ── Cupos: libera los lugares del día si la reserva se cancela, se borra, cambia
+// de fecha o baja la cantidad de personas (ver cupos.js).
 exports.onReservaCambiada = onDocumentWritten(
   { document: "reservas/{reservaId}", region: "us-central1", retry: true },
-  (event) => ajustarCupos(db, event.id, event.data?.before?.data(), event.data?.after?.data())
+  (event) => liberarLugares(db, event.id, event.data?.before?.data(), event.data?.after?.data())
+);
+
+// ── Todos los días a las 3: las reservas pagadas de viajes terminados pasan a "finalizada".
+exports.finalizarReservas = onSchedule(
+  { schedule: "0 3 * * *", timeZone: "America/Argentina/Buenos_Aires", region: "us-central1" },
+  async () => console.log(`Reservas finalizadas: ${await finalizarViajes(db)}`)
 );

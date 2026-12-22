@@ -37,7 +37,7 @@ y **Secret**.
 firebase functions:secrets:set MP_ACCESS_TOKEN
 firebase functions:secrets:set PAYPAL_CLIENT_ID
 firebase functions:secrets:set PAYPAL_CLIENT_SECRET
-firebase functions:secrets:set EMAILJS_PRIVATE_KEY
+firebase functions:secrets:set GMAIL_APP_PASSWORD
 ```
 Pegá cada valor cuando lo pida. (Se guardan en Google Secret Manager.)
 
@@ -48,20 +48,17 @@ PAYPAL_SANDBOX=false
 ```
 `APP_DOMAIN` y `MP_WEBHOOK_URL` ya tienen defaults correctos.
 
-**Emails de reserva (EmailJS).** Sin estas variables no se manda ningún email:
+**Emails de reserva (Gmail).** Salen de una cuenta de Gmail con nodemailer. Sin
+`GMAIL_USER` no se manda ninguno:
 ```
-EMAILJS_SERVICE_ID=service_xxx
-EMAILJS_PUBLIC_KEY=xxx
-EMAILJS_TEMPLATE_ID=template_xxx         # confirmación al turista
-EMAILJS_TEMPLATE_AVISO_ID=template_yyy   # aviso al seller y al admin
-EMAILJS_TEMPLATE_ESTADO_ID=template_zzz  # aviso al turista: confirmada o cancelada
+GMAIL_USER=la-cuenta@gmail.com
 ADMIN_EMAIL=admin@ejemplo.com
 ```
-En los tres templates, el destinatario es `{{email}}`. Variables disponibles:
-`fullname`, `checkin`, `checkout` y `servicios`; el de aviso suma
-`emailTurista`, `personas` y `comentario`; el de estado recibe `fullname`,
-`servicios`, `estado` y `motivo`. El seller lo recibe en el email de su
-empresa (`companies`). `EMAILJS_PRIVATE_KEY` está en EmailJS → *Account*.
+`GMAIL_APP_PASSWORD` es una *contraseña de aplicación*, no la de la cuenta: se
+crea en https://myaccount.google.com/apppasswords y pide tener activada la
+verificación en dos pasos. Los textos están en `emails.js`, en español e inglés:
+al turista le llegan en el idioma de `reserva.idioma`, y el aviso al seller (el
+email de su empresa en `companies`) y al admin, en español.
 
 ### 5. Deploy
 ```bash
@@ -86,6 +83,15 @@ Al terminar, verificá que abra: https://baires-essence.web.app
    credenciales de prueba primero).
 4. Confirmado el pago, el webhook actualiza la reserva a `pagada` y la pantalla
    lo detecta en vivo.
+
+## Tareas que corren solas
+
+| Función | Qué hace |
+|---|---|
+| `onReservaCreada` | Confirma la reserva al turista y avisa al seller y al admin |
+| `onEstadoCambiado` | Avisa al turista si le confirman o cancelan la reserva |
+| `onReservaCambiada` | Libera los lugares del día si la reserva se cancela, cambia de fecha o baja personas |
+| `finalizarReservas` | Todos los días a las 3 pasa a `finalizada` las pagadas de viajes terminados |
 
 ## Desarrollo local (emulador)
 ```bash

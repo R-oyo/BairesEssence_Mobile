@@ -155,7 +155,8 @@ El código está en `functions/`. Hay cuatro funciones:
 | `api` | HTTP (Express) | Expone las rutas de pago, detalladas abajo |
 | `onReservaCreada` | Trigger de Firestore | Al crearse una reserva, envía la confirmación al turista y el aviso al seller y al admin |
 | `onEstadoCambiado` | Trigger de Firestore | Avisa por email al turista cuando su reserva se confirma o se cancela |
-| `onReservaCambiada` | Trigger de Firestore | Devuelve el cupo si la reserva se cancela o se borra, y lo ajusta si cambia la cantidad de personas |
+| `onReservaCambiada` | Trigger de Firestore | Libera los lugares del día si la reserva se cancela, se borra, cambia de fecha o baja la cantidad de personas |
+| `finalizarReservas` | Programada, todos los días a las 3 | Pasa a `finalizada` las reservas pagadas de viajes terminados |
 
 | Ruta de `api` | Descripción |
 |---|---|
@@ -165,7 +166,7 @@ El código está en `functions/`. Hay cuatro funciones:
 | `GET /paypalReturn` | PayPal vuelve acá después de la aprobación; captura el pago y marca la reserva `pagada` |
 | `POST /paypalWebhook` | Respaldo: recibe la captura de PayPal (firma verificada) y marca la reserva `pagada` |
 
-Secrets (Firebase Secret Manager): `MP_ACCESS_TOKEN`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `EMAILJS_PRIVATE_KEY`.
+Secrets (Firebase Secret Manager): `MP_ACCESS_TOKEN`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `GMAIL_APP_PASSWORD`.
 
 **Estado actual:** el código está migrado a Cloud Functions pero **todavía no está desplegado**. Para desplegarlo hace falta activar el plan **Blaze** en el proyecto, cargar los secrets y registrar los webhooks. El paso a paso completo está en [`functions/README.md`](functions/README.md).
 
