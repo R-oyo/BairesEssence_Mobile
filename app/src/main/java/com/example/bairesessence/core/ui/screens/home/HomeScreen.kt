@@ -117,7 +117,8 @@ fun CatalogoScreen(
         containerColor = BEBackground,
         bottomBar = { BottomBar(navController) }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        // Verde oscuro detrás de la barra de estado: la hora y la batería van en blanco
+        Box(modifier = Modifier.fillMaxSize().background(BEDark).padding(innerPadding).background(BEBackground)) {
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
 
                 // ── Banner verificación de email
@@ -129,7 +130,7 @@ fun CatalogoScreen(
                         var sent by remember { mutableStateOf(false) }
                         if (!dismissed) {
                             Surface(
-                                modifier = androidx.compose.ui.Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = androidx.compose.ui.Modifier.fillMaxWidth().background(BEDark).padding(horizontal = 16.dp, vertical = 8.dp),
                                 shape = RoundedCornerShape(10.dp),
                                 color = BEAvisoFondo
                             ) {
