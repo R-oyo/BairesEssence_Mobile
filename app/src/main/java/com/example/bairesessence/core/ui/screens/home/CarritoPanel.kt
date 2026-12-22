@@ -1,10 +1,12 @@
 package com.example.bairesessence.core.ui.screens.home
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.example.bairesessence.R
 import com.example.bairesessence.core.idioma.texto
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,7 +42,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
     val user = FirebaseAuth.getInstance().currentUser
 
     var paso by remember { mutableStateOf(0) }
-    var viajaSolo by remember { mutableStateOf(true) }
+    var viajaSolo by remember { mutableStateOf(state.items.all { it.personas == 1 }) }
     var compNombres by remember { mutableStateOf(listOf("")) }
     var comentario by remember { mutableStateOf("") }
     var compDnis    by remember { mutableStateOf(listOf("")) }
@@ -151,14 +153,16 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                     // ── Paso 1: grupo de viaje
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()) {
-                            RadioButton(selected = viajaSolo, onClick = { viajaSolo = true },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(selected = viajaSolo, role = Role.RadioButton) { viajaSolo = true }) {
+                            RadioButton(selected = viajaSolo, onClick = null, modifier = Modifier.padding(end = 12.dp),
                                 colors = RadioButtonDefaults.colors(selectedColor = BEPrimary))
                             Text(stringResource(R.string.viajo_solo_a), style = MaterialTheme.typography.bodyMedium, color = BETextPrimary)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()) {
-                            RadioButton(selected = !viajaSolo, onClick = { viajaSolo = false },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(selected = !viajaSolo, role = Role.RadioButton) { viajaSolo = false }) {
+                            RadioButton(selected = !viajaSolo, onClick = null, modifier = Modifier.padding(end = 12.dp),
                                 colors = RadioButtonDefaults.colors(selectedColor = BEPrimary))
                             Text(stringResource(R.string.viajo_con_acompanantes), style = MaterialTheme.typography.bodyMedium, color = BETextPrimary)
                         }
@@ -232,7 +236,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                                     R.string.no_disponible_en_tus_fechas,
                                     carritoVm.fueraDeFecha().joinToString(", ") { it.titulo(texto(R.string.codigo_idioma)) })
                                 carritoVm.faltaElegir() -> error = texto(R.string.elegi_dia_y_horario)
-                                else -> { error = null; paso = 1 }
+                                else -> { error = null; viajaSolo = state.items.all { it.personas == 1 }; paso = 1 }
                             }
                         },
                         shape = RoundedCornerShape(10.dp),
@@ -274,7 +278,7 @@ fun CarritoPanel(carritoVm: CarritoViewModel, navController: NavController, onCl
                             runCatching {
                                 FirestoreRepository.crearReserva(
                                     userId = user!!.uid, userEmail = user.email ?: "",
-                                    fullname = user.displayName ?: user.email ?: "",
+                                    fullname = FirestoreRepository.nombreDe(user),
                                     checkin = state.checkin, checkout = state.checkout,
                                     servicios = serviciosMap,
                                     personas = state.items.sumOf { it2 -> it2.personas },

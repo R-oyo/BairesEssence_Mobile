@@ -378,6 +378,14 @@ object FirestoreRepository {
         }
     }
 
+    // El del perfil, que es el que se edita en la app y en la web. El de Auth puede
+    // faltar o quedar viejo, y sin él la reserva salía a nombre del email.
+    suspend fun nombreDe(user: com.google.firebase.auth.FirebaseUser): String =
+        runCatching { db.collection("users").document(user.uid).get().await().getString("fullname") }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: user.displayName?.takeIf { it.isNotBlank() }
+            ?: user.email.orEmpty()
+
     // ── Idioma preferido (RF-02), el mismo campo que usa la web ──
     suspend fun fetchIdioma(userId: String): String? =
         db.collection("users").document(userId).get().await().getString("idioma")

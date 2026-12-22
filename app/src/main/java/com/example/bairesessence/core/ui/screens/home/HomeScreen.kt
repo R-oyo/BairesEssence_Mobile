@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -128,7 +129,7 @@ fun CatalogoScreen(
                 val isGoogleUser = authUser?.providerData?.any { it.providerId == "google.com" } == true
                 if (authUser != null && !emailVerificado && !isGoogleUser) {
                     item {
-                        var dismissed by remember { mutableStateOf(false) }
+                        var dismissed by rememberSaveable { mutableStateOf(false) }
                         var sent by remember { mutableStateOf(false) }
                         if (!dismissed) {
                             Surface(

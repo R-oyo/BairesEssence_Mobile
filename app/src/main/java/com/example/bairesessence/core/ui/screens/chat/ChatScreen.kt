@@ -197,7 +197,7 @@ fun ChatScreen(navController: NavController, reservaId: String) {
                                     FirestoreRepository.sendMensaje(
                                         reservaId = reservaId,
                                         autorId = user.uid,
-                                        autorNombre = user.displayName ?: user.email ?: "",
+                                        autorNombre = FirestoreRepository.nombreDe(user),
                                         texto = temp
                                     )
                                 }.onFailure {

@@ -131,7 +131,7 @@ fun ResenaDialog(
                                 FirestoreRepository.addResena(
                                     userId = user.uid,
                                     userEmail = user.email ?: "",
-                                    userName = user.displayName ?: user.email?.substringBefore("@") ?: texto(R.string.usuario),
+                                    userName = FirestoreRepository.nombreDe(user).substringBefore("@").ifBlank { texto(R.string.usuario) },
                                     reservaId = reservaId,
                                     servicioId = servicioId,
                                     servicioTitle = servicioTitle,
