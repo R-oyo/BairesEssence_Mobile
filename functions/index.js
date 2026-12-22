@@ -81,7 +81,7 @@ async function cobroDeReserva(reservaId, uid) {
   const precios = Object.fromEntries(docs.filter((d) => d.exists).map((d) => [d.id, d.get("price")]));
 
   try {
-    return calcularCobro(servicios, precios);
+    return calcularCobro(servicios, precios, reserva.paquete);
   } catch (err) {
     return { status: 409, error: err.message };
   }

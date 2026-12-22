@@ -25,3 +25,14 @@ test("rechaza personas 0, negativas o fraccionarias", () => {
     assert.throws(() => calcularCobro([{ id: "a", personas }], { a: 100 }));
   }
 });
+
+test("el paquete completo se cobra con descuento; si falta una actividad, no", () => {
+  const precios = { a: "7500", b: 9995, c: 100 };
+  const paquete = { id: "p", descuento: 10, servicios: ["a", "b"] };
+  const servicio = (id, personas = 1) => ({ id, personas });
+  assert.strictEqual(calcularCobro([servicio("a", 2), servicio("b"), servicio("c")], precios, paquete).total, 6750 * 2 + 8996 + 100);
+  assert.strictEqual(calcularCobro([servicio("a", 2), servicio("c")], precios, paquete).total, 15100);
+  for (const descuento of [100, 250, -5, "x"]) {
+    assert.strictEqual(calcularCobro([servicio("a"), servicio("b")], precios, { ...paquete, descuento }).total, 17495);
+  }
+});
